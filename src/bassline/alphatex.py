@@ -45,10 +45,13 @@ def to_alphatex(exercise: Exercise, tempo: int = 80) -> str:
         while beat < note.start_beat:  # 中间空着的拍子补四分休止符
             add("r.4")
             beat += 1
-        token = _note_token(note)
-        if note.chord_symbol != prev_chord:  # 和弦变化时在上方标出和弦名
-            token += f' {{ch "{note.chord_symbol}"}}'
+        effects = []  # 写在音符上方的内容
+        if note.chord_symbol != prev_chord:  # 和弦变化时标出和弦名
+            effects.append(f'ch "{note.chord_symbol}"')
             prev_chord = note.chord_symbol
+        if note.label:  # 走法标注，如 "上行"、"终止"
+            effects.append(f'txt "{note.label}"')
+        token = _note_token(note) + (f" {{{' '.join(effects)}}}" if effects else "")
         add(token)
         beat += note.beats
     while beat % BEATS_PER_BAR != 0:  # 最后一小节不满时补休止符

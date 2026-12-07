@@ -8,6 +8,7 @@ from typing import Any, NoReturn, cast
 
 from .fingering import assign_tabs_by_bar
 from .models import (
+    ApproachSide,
     BassNote,
     ChordInfo,
     ChordQuality,
@@ -17,6 +18,7 @@ from .models import (
     ExerciseType,
     NoteDuration,
     NoteRole,
+    WalkDirection,
 )
 from .theory import (
     BASS_HIGHEST_MIDI,
@@ -26,6 +28,7 @@ from .theory import (
     SUPPORTED_QUALITIES,
     SUPPORTED_ROOTS,
     SpelledPitch,
+    key_chord,
     lowest_root_midi,
     parse_key,
     parse_root,
@@ -37,6 +40,18 @@ BEATS_PER_BAR = 4
 DURATION_BEATS: dict[NoteDuration, float] = {"whole": 4, "half": 2, "quarter": 1, "eighth": 0.5}
 EXERCISE_TYPES: tuple[ExerciseType, ...] = ("chord-tones", "root-fifth-octave", "walking-bass", "combined")
 MAX_CHORDS = 16  # 和弦进行最多几个和弦
+
+# walking bass 的走法选项 → 说明文字
+WALK_DIRECTIONS: dict[WalkDirection, str] = {
+    "up": "上行（根音→三度→五度）",
+    "down": "下行（高八度根音→五度→三度）",
+    "alternate": "上下交替（单数小节上行、双数小节下行）",
+}
+APPROACH_SIDES: dict[ApproachSide, str] = {
+    "auto": "半音进入下一个和弦（选离第 3 拍近的一侧）",
+    "above": "从上方半音进入下一个和弦",
+    "below": "从下方半音进入下一个和弦",
+}
 
 
 @dataclass(frozen=True)
@@ -59,6 +74,16 @@ class _Draft:
     chord: _Chord
     role: NoteRole
     interval: str | None
+    label: str | None = None  # 谱上标注的文字，如 "上行"
+
+
+@dataclass(frozen=True)
+class _Walk:
+    """walking bass 的走法。"""
+
+    direction: WalkDirection
+    approach: ApproachSide
+    home: _Chord  # 终止时回到的主和弦
 
 
 def generate_exercise(request: Mapping[str, Any]) -> Exercise:
@@ -76,15 +101,16 @@ def generate_exercise(request: Mapping[str, Any]) -> Exercise:
     key = _resolve_key(request.get("key"))
     needs_two = ex_type in ("walking-bass", "combined")  # walking bass 要从一个和弦走到下一个
     chords = _resolve_progression(request.get("chords"), 2 if needs_two else 1)
+    walk = _resolve_walk(request, chords, key)
 
     if ex_type == "chord-tones":
         exercise = _chord_tones(chords)
     elif ex_type == "root-fifth-octave":
         exercise = _root_fifth_octave(chords)
     elif ex_type == "walking-bass":
-        exercise = _walking_bass(chords)
+        exercise = _walking_bass(chords, walk)
     else:
-        exercise = _combined(chords)
+        exercise = _combined(chords, walk)
     return replace(exercise, key=key)
 
 
@@ -103,28 +129,69 @@ def _root_fifth_octave(chords: list[_Chord]) -> Exercise:
     return _concat("root-fifth-octave", f"{_symbols(chords)} 根音–五度–八度，四分音符", chords, parts)
 
 
-def _walking_bass(chords: list[_Chord]) -> Exercise:
-    """沿着一串和弦走 walking bass（每个和弦一小节，最后一个和弦全音符）。
+def _walking_bass(chords: list[_Chord], walk: _Walk) -> Exercise:
+    """沿着一串和弦走 walking bass，最后回到主和弦终止（每个和弦一小节）。
 
-    每小节：根音 – 三度(sus4 为四度) – 五度 – 半音经过音，进入下一个和弦的根音。
-    根音都放在最低的八度（和「和弦音」练习一样），第 1–3 拍就是这个和弦的三和弦手型。
-    例：C → A → D → G 的根音在 A 弦 3 品、E 弦 5 品、A 弦 5 品、E 弦 3 品。
+    每小节：这个和弦的三和弦（根音、三度、五度）+ 第 4 拍半音经过音，进入下一个和弦的根音。
+    - 上行：根音在最低的八度，往上弹 根音→三度→五度
+    - 下行：根音在高一个八度，往下弹 根音→五度→三度
+    最后一个和弦也弹三和弦，然后半音进入主和弦（walk.home），在它的根音上结束（全音符）。
+    如果进行本来就结束在主和弦上（如 ii–V–I），就直接在这个和弦的根音上结束。
+    例：C → A → D → G（上行）：C E G Bb | A C# E Eb | D F# A Ab | G B D Db | C
     """
+    bar_chords, final, all_chords = _walk_plan(chords, walk.home)
+    directions = [_bar_direction(walk.direction, i) for i in range(len(bar_chords))]
+    roots = [c.root_midi + (12 if d == "down" else 0) for c, d in zip(bar_chords, directions)]
+    targets = [*roots[1:], final.root_midi]  # 每小节的经过音要进入的下一个根音
+
     drafts: list[_Draft] = []
-    for chord, next_chord in zip(chords, chords[1:]):
-        bar = _chord_tone_drafts(chord)[:3]  # 每种和弦前三个音都是 根音、三度(或四度)、五度
-        bar.append(_approach(chord, beat3_midi=bar[2].midi, target_midi=next_chord.root_midi))
+    for chord, direction, root_midi, target_midi in zip(bar_chords, directions, roots, targets):
+        bar = _walking_triad(chord, root_midi, direction)
+        bar.append(_approach(chord, beat3_midi=bar[2].midi, target_midi=target_midi, side=walk.approach))
         drafts += bar
-    last = chords[-1]
-    drafts.append(_Draft(last.root, last.root_midi, "whole", last, "root", "1"))
-    desc = f"{_symbols(chords)} walking bass：每个和弦弹三和弦手型（根音、三度、五度），第 4 拍半音进入下一个和弦"
-    return _finish("walking-bass", desc, chords, drafts)
+    drafts.append(_Draft(final.root, final.root_midi, "whole", final, "root", "1", label="终止"))
+
+    desc = (
+        f"{_symbols(all_chords)} walking bass：{WALK_DIRECTIONS[walk.direction]}，"
+        f"第 4 拍{APPROACH_SIDES[walk.approach]}，最后回到 {final.symbol} 终止"
+    )
+    return _finish("walking-bass", desc, all_chords, drafts)
 
 
-def _approach(chord: _Chord, beat3_midi: int, target_midi: int) -> _Draft:
+def _walk_plan(chords: list[_Chord], home: _Chord) -> tuple[list[_Chord], _Chord, list[_Chord]]:
+    """返回 (弹三和弦的和弦, 最后终止的和弦, 谱上出现的全部和弦)。"""
+    if chords[-1].root.pitch_class == home.root.pitch_class:  # 已经结束在主和弦上
+        return chords[:-1], chords[-1], chords
+    return chords, home, [*chords, home]
+
+
+def _bar_direction(direction: WalkDirection, bar_index: int) -> str:
+    if direction == "alternate":
+        return "up" if bar_index % 2 == 0 else "down"
+    return direction
+
+
+def _walking_triad(chord: _Chord, root_midi: int, direction: str) -> list[_Draft]:
+    """一小节的前 3 拍。上行：根音→三度→五度；下行（根音在高八度）：根音→五度→三度。"""
+    root, third, fifth = CHORDS[chord.quality].tones[:3]  # 每种和弦前三个音都是 根音、三度(或四度)、五度
+    if direction == "up":
+        tones = [(root, root_midi), (third, root_midi + third.semitones), (fifth, root_midi + fifth.semitones)]
+    else:
+        low = root_midi - 12
+        tones = [(root, root_midi), (fifth, low + fifth.semitones), (third, low + third.semitones)]
+    bar = [
+        _Draft(spell_interval(chord.root, t.degree, t.semitones), midi, "quarter", chord, t.role, t.interval)
+        for t, midi in tones
+    ]
+    bar[0] = replace(bar[0], label="上行" if direction == "up" else "下行")
+    return bar
+
+
+def _approach(chord: _Chord, beat3_midi: int, target_midi: int, side: ApproachSide) -> _Draft:
     """第 4 拍的半音经过音，进入 target_midi（下一个根音）。
 
-    1. 下一个根音比第 3 拍高（或同音）时从半音下方进入，否则从半音上方进入。
+    1. side="above" / "below"：从上方 / 下方半音进入。
+       side="auto"：选离第 3 拍近的一侧（下一个根音比第 3 拍高或同音时从下方，否则从上方）。
     2. 若经过音与第 3 拍同音或超出贝斯音域，则改从另一侧进入。
     3. 下方进入的经过音用 # 拼写，上方进入的用 b 拼写（自然音优先）。
     """
@@ -132,7 +199,7 @@ def _approach(chord: _Chord, beat3_midi: int, target_midi: int) -> _Draft:
         m = target_midi + (-1 if below else 1)
         return m == beat3_midi or not BASS_LOWEST_MIDI <= m <= BASS_HIGHEST_MIDI
 
-    from_below = target_midi >= beat3_midi
+    from_below = target_midi >= beat3_midi if side == "auto" else side == "below"
     if invalid(from_below):
         from_below = not from_below
     midi = target_midi + (-1 if from_below else 1)
@@ -140,11 +207,12 @@ def _approach(chord: _Chord, beat3_midi: int, target_midi: int) -> _Draft:
     return _Draft(pitch, midi, "quarter", chord, "chromatic-approach", None)
 
 
-def _combined(chords: list[_Chord]) -> Exercise:
+def _combined(chords: list[_Chord], walk: _Walk) -> Exercise:
     """三种练习在同一个和弦进行上依次各走一遍：和弦音 → 根音–五度–八度 → walking bass。"""
-    parts = [_chord_tones(chords), _root_fifth_octave(chords), _walking_bass(chords)]
-    desc = f"{_symbols(chords)} 综合练习：和弦音 → 根音–五度–八度 → walking bass"
-    return _concat("combined", desc, chords, parts)
+    parts = [_chord_tones(chords), _root_fifth_octave(chords), _walking_bass(chords, walk)]
+    all_chords = _walk_plan(chords, walk.home)[2]
+    desc = f"{_symbols(chords)} 综合练习：和弦音 → 根音–五度–八度 → walking bass（{WALK_DIRECTIONS[walk.direction]}，回到 {all_chords[-1].symbol} 终止）"
+    return _concat("combined", desc, all_chords, parts)
 
 
 def _chord_tone_drafts(chord: _Chord) -> list[_Draft]:
@@ -223,6 +291,23 @@ def _resolve_progression(value: object, min_chords: int) -> list[_Chord]:
     return [_resolve_chord(chord, f"chords[{i}]") for i, chord in enumerate(value)]
 
 
+def _resolve_walk(request: Mapping[str, Any], chords: list[_Chord], key: str | None) -> _Walk:
+    """walking bass 的走法。主和弦：选了调号用调的主和弦，否则用进行的第一个和弦。"""
+    direction = request.get("direction", "up")
+    if direction not in WALK_DIRECTIONS:
+        _fail("INVALID_REQUEST", "direction", f"不支持的走向 {direction!r}。支持：{'、'.join(WALK_DIRECTIONS)}。")
+    approach = request.get("approach", "auto")
+    if approach not in APPROACH_SIDES:
+        _fail("INVALID_REQUEST", "approach", f"不支持的经过音方向 {approach!r}。支持：{'、'.join(APPROACH_SIDES)}。")
+
+    if key:
+        root, quality = key_chord(key)
+        home = _Chord(root, quality, root.name + CHORDS[quality].suffix, lowest_root_midi(root))
+    else:
+        home = chords[0]
+    return _Walk(cast(WalkDirection, direction), cast(ApproachSide, approach), home)
+
+
 def _resolve_key(value: object) -> str | None:
     """key 可选：没写返回 None；写了必须是 SUPPORTED_KEYS 之一。"""
     if value is None:
@@ -272,6 +357,7 @@ def _finish(ex_type: ExerciseType, description: str, chords: list[_Chord], draft
                 role=d.role,
                 interval=d.interval,
                 tab=tab,
+                label=d.label,
             )
         )
     return Exercise(

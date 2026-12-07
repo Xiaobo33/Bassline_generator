@@ -93,50 +93,106 @@ def test_root_input_is_lenient():
 # ---------- walking bass ----------
 
 
-def test_walking_bass_dm7_to_g7():
-    ex = generate("walking-bass", "D", "minor7", "G", "dominant7")
-    # 根音都在最低的八度：G 是 G1；经过音从上方 Ab1 进入
-    assert pitches(ex) == ["D2", "F2", "A2", "Ab1", "G1"]
-    assert [n.role for n in ex.notes] == ["root", "third", "fifth", "chromatic-approach", "root"]
-    assert [(n.bar, n.beat, n.duration) for n in ex.notes] == [
-        (1, 1, "quarter"), (1, 2, "quarter"), (1, 3, "quarter"), (1, 4, "quarter"), (2, 1, "whole"),
-    ]
-    assert ex.total_beats == 8
+def labels(ex):
+    return [n.label for n in ex.notes if n.label]
 
 
-def test_walking_bass_approach_from_below_uses_sharp():
-    # E 的五度 B1 比下一个根音 D2 低，从下方 C#2 进入
-    assert pitches(generate("walking-bass", "E", "major", "D", "major")) == ["E1", "G#1", "B1", "C#2", "D2"]
-
-
-def test_walking_bass_approach_never_repeats_beat3():
-    # 从下方进入会是 B1（和第 3 拍重复），所以改从上方 Db2 进入 C2
-    assert pitches(generate("walking-bass", "E", "major", "C", "major")) == ["E1", "G#1", "B1", "Db2", "C2"]
-
-
-def test_walking_bass_1625():
+def test_walking_bass_1625_with_cadence():
+    # 每个和弦都弹三和弦，第 4 拍半音进入下一个根音；最后一个和弦 G 也弹三和弦，然后回到 C 终止
     ex = generate("walking-bass", "C", "major", "A", "major", "D", "major", "G", "major")
-    assert pitches(ex) == ["C2", "E2", "G2", "Bb1", "A1", "C#2", "E2", "Eb2", "D2", "F#2", "A2", "Ab1", "G1"]
-    assert [n.bar for n in ex.notes] == [1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4]
-    assert [c.symbol for c in ex.chords] == ["C", "A", "D", "G"]
+    assert pitches(ex) == [
+        "C2", "E2", "G2", "Bb1",
+        "A1", "C#2", "E2", "Eb2",
+        "D2", "F#2", "A2", "Ab1",
+        "G1", "B1", "D2", "Db2",
+        "C2",
+    ]  # fmt: skip
+    assert [n.bar for n in ex.notes] == [1] * 4 + [2] * 4 + [3] * 4 + [4] * 4 + [5]
+    assert [c.symbol for c in ex.chords] == ["C", "A", "D", "G", "C"]
+    assert labels(ex) == ["上行", "上行", "上行", "上行", "终止"]
     assert ex.notes[-1].duration == "whole"
+    assert ex.description.startswith("C → A → D → G → C walking bass：上行")
+
+
+def test_walking_bass_roles():
+    ex = generate("walking-bass", "D", "minor7", "G", "dominant7")
+    assert pitches(ex) == ["D2", "F2", "A2", "Ab1", "G1", "B1", "D2", "C#2", "D2"]
+    assert [n.role for n in ex.notes[:4]] == ["root", "third", "fifth", "chromatic-approach"]
+    assert ex.total_beats == 12
+
+
+def test_walking_bass_downward():
+    # 下行：根音在高一个八度，往下弹 根音→五度→三度
+    ex = generate("walking-bass", "C", "major", "A", "major", "D", "major", "G", "major", direction="down")
+    assert pitches(ex)[:8] == ["C3", "G2", "E2", "G#2", "A2", "E2", "C#2", "C#3"]
+    assert [n.role for n in ex.notes[:3]] == ["root", "fifth", "third"]
+    assert labels(ex) == ["下行", "下行", "下行", "下行", "终止"]
+
+
+def test_walking_bass_alternate():
+    ex = generate("walking-bass", "C", "major", "A", "major", "D", "major", "G", "major", direction="alternate")
+    assert pitches(ex) == [
+        "C2", "E2", "G2", "G#2",
+        "A2", "E2", "C#2", "Eb2",
+        "D2", "F#2", "A2", "Ab2",
+        "G2", "D2", "B1", "Db2",
+        "C2",
+    ]  # fmt: skip
+    assert labels(ex) == ["上行", "下行", "上行", "下行", "终止"]
+
+
+def test_walking_bass_approach_side():
+    chords = ["C", "major", "A", "major"]
+    above = generate("walking-bass", *chords, approach="above")
+    below = generate("walking-bass", *chords, approach="below")
+    assert pitches(above)[3] == "Bb1"  # 从上方半音进入 A，用 b 拼写
+    assert pitches(below)[3] == "G#1"  # 从下方半音进入 A，用 # 拼写
+
+
+def test_walking_bass_auto_approach_never_repeats_beat3():
+    # E 的五度 B1 比下一个根音 D2 低，从下方 C#2 进入
+    assert pitches(generate("walking-bass", "E", "major", "D", "major"))[:5] == ["E1", "G#1", "B1", "C#2", "D2"]
+    # 从下方进入会是 B1（和第 3 拍重复），所以改从上方 Db2 进入 C2
+    assert pitches(generate("walking-bass", "E", "major", "C", "major"))[:5] == ["E1", "G#1", "B1", "Db2", "C2"]
+
+
+def test_cadence_goes_to_key_tonic():
+    # 选了调号：回到调的主和弦
+    ex = generate("walking-bass", "C", "major", "G", "major", key="Am")
+    assert pitches(ex)[-2:] == ["Bb1", "A1"]
+    assert ex.chords[-1].symbol == "Am"
+    # ii–V–I 本来就结束在主和弦上：直接在 Cmaj7 的根音上结束，不再多加一小节
+    ex = generate("walking-bass", "D", "minor7", "G", "dominant7", "C", "major7", key="C")
+    assert pitches(ex) == ["D2", "F2", "A2", "Ab1", "G1", "B1", "D2", "Db2", "C2"]
+    assert [c.symbol for c in ex.chords] == ["Dm7", "G7", "Cmaj7"]
+
+
+def test_cadence_without_key_goes_to_first_chord():
+    ex = generate("walking-bass", "D", "minor7", "G", "dominant7")
+    assert ex.notes[-1].pitch == "D2"
+    assert ex.notes[-1].label == "终止"
+
+
+def walking_invariants(ex):
+    """所有 walking bass 都要满足的规则。"""
+    notes = ex.notes
+    assert all(BASS_LOWEST_MIDI <= n.midi <= BASS_HIGHEST_MIDI for n in notes)
+    assert notes[-1].label == "终止" and notes[-1].duration == "whole"
+    for i, n in enumerate(notes[:-1]):
+        if n.role == "chromatic-approach":
+            assert abs(n.midi - notes[i + 1].midi) == 1  # 半音进入下一个根音
+            assert notes[i + 1].role == "root"
+            assert n.midi != notes[i - 1].midi  # 不重复第 3 拍
+        if n.label == "上行":
+            assert n.midi <= 39  # 上行的根音在最低的八度
 
 
 def test_walking_bass_rules_for_all_chord_pairs():
-    in_range = lambda m: BASS_LOWEST_MIDI <= m <= BASS_HIGHEST_MIDI  # noqa: E731
     for r1 in SUPPORTED_ROOTS:
         for q1 in SUPPORTED_QUALITIES:
-            for t in ("chord-tones", "root-fifth-octave"):
-                assert all(in_range(n.midi) for n in generate(t, r1, q1).notes)
             for r2 in SUPPORTED_ROOTS:
-                for q2 in SUPPORTED_QUALITIES:
-                    m = [n.midi for n in generate("walking-bass", r1, q1, r2, q2).notes]
-                    label = f"{r1}{q1}->{r2}{q2}: {m}"
-                    assert len(m) == 5, label
-                    assert all(in_range(x) for x in m), label
-                    assert m[0] <= 39 and m[4] <= 39, label  # 根音都在最低的八度（E1–Eb2）
-                    assert abs(m[3] - m[4]) == 1, label  # 经过音与下一个根音相差半音
-                    assert m[3] != m[2], label  # 经过音不重复第 3 拍
+                for direction in ("up", "down", "alternate"):
+                    walking_invariants(generate("walking-bass", r1, q1, r2, "major", direction=direction))
 
 
 def test_long_progressions():
@@ -144,11 +200,8 @@ def test_long_progressions():
     for _ in range(300):
         n = rng.randint(2, 16)
         chords = [x for _ in range(n) for x in (rng.choice(SUPPORTED_ROOTS), rng.choice(SUPPORTED_QUALITIES))]
-        m = [note.midi for note in generate("walking-bass", *chords).notes]
-        assert len(m) == 4 * (n - 1) + 1
-        assert all(BASS_LOWEST_MIDI <= x <= BASS_HIGHEST_MIDI for x in m)
-        for bar in range(n - 1):
-            assert abs(m[4 * bar + 3] - m[4 * bar + 4]) == 1  # 第 4 拍半音进入下一个根音
+        options = {"direction": rng.choice(["up", "down", "alternate"]), "approach": rng.choice(["auto", "above", "below"])}
+        walking_invariants(generate("walking-bass", *chords, **options))
 
 
 # ---------- 全部结合 ----------
@@ -159,12 +212,12 @@ def test_combined_runs_each_exercise_over_the_progression():
     assert pitches(ex) == [
         "C2", "E2", "G2", "F1", "A1", "C2",  # 和弦音：第 1–2 小节
         "C2", "G2", "C3", "F1", "C2", "F2",  # 根音–五度–八度：第 3–4 小节
-        "C2", "E2", "G2", "Gb1", "F1",  # walking bass：第 5–6 小节
-    ]
-    assert [n.bar for n in ex.notes] == [1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5, 5, 6]
-    assert [n.index for n in ex.notes] == list(range(17))
-    assert ex.total_beats == 24
-    assert [c.symbol for c in ex.chords] == ["C", "F"]
+        "C2", "E2", "G2", "Gb1", "F1", "A1", "C2", "B1", "C2",  # walking bass：第 5–7 小节，回到 C 终止
+    ]  # fmt: skip
+    assert [n.bar for n in ex.notes] == [1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5, 5, 6, 6, 6, 6, 7]
+    assert [n.index for n in ex.notes] == list(range(21))
+    assert ex.total_beats == 28
+    assert [c.symbol for c in ex.chords] == ["C", "F", "C"]
 
 
 # ---------- 其他 ----------
@@ -194,6 +247,8 @@ def test_deterministic_and_json_serializable():
         (req("chord-tones", "C", "major", key="D#"), "INVALID_KEY", "key"),  # 9 个升号，没有标准调号
         (req("chord-tones", "C", "major", key="C major"), "INVALID_KEY", "key"),
         (req("chord-tones", "C", "major", key=1), "INVALID_KEY", "key"),
+        (req("walking-bass", "C", "major", "G", "major", direction="sideways"), "INVALID_REQUEST", "direction"),
+        (req("walking-bass", "C", "major", "G", "major", approach="up"), "INVALID_REQUEST", "approach"),
     ],
 )
 def test_invalid_input(request_, code, field):

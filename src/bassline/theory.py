@@ -66,6 +66,14 @@ def parse_key(text: str) -> str | None:
     return normalized if normalized in SUPPORTED_KEYS else None
 
 
+def key_chord(key: str) -> tuple[SpelledPitch, ChordQuality]:
+    """调的主和弦：大调 "Eb" → (Eb, major)，小调 "Cm" → (C, minor)。key 必须是 SUPPORTED_KEYS 之一。"""
+    is_minor = key.endswith("m")
+    name = key[:-1] if is_minor else key
+    alter = {"#": 1, "b": -1, "": 0}[name[1:]]
+    return SpelledPitch(name[0], alter), ("minor" if is_minor else "major")
+
+
 def spell_interval(root: SpelledPitch, degree: int, semitones: int) -> SpelledPitch:
     """按「音程度数 + 半音数」拼写，例如 C 的小三度是 Eb 而不是 D#。"""
     letter = LETTERS[(LETTERS.index(root.letter) + degree - 1) % 7]

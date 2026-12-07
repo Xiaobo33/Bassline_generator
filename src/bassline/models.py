@@ -24,6 +24,10 @@ NoteDuration = Literal["whole", "half", "quarter", "eighth"]
 
 NoteRole = Literal["root", "third", "fourth", "fifth", "seventh", "octave", "chromatic-approach"]
 
+WalkDirection = Literal["up", "down", "alternate"]  # walking bass 走向：上行、下行、上下交替
+
+ApproachSide = Literal["auto", "above", "below"]  # 经过音：自动、上方半音、下方半音
+
 ErrorCode = Literal["INVALID_REQUEST", "UNSUPPORTED_EXERCISE_TYPE", "INVALID_ROOT", "UNSUPPORTED_QUALITY", "INVALID_KEY"]
 
 
@@ -42,7 +46,14 @@ class KeyOption(TypedDict, total=False):
     key: str
 
 
-class ExerciseRequest(KeyOption):
+class WalkingOptions(TypedDict, total=False):
+    """walking-bass / combined 的可选走法，不写时 direction="up"、approach="auto"。"""
+
+    direction: WalkDirection
+    approach: ApproachSide
+
+
+class ExerciseRequest(KeyOption, WalkingOptions):
     """练习请求。chords 是和弦进行，每个和弦一小节：
     - chord-tones / root-fifth-octave：1–16 个和弦
     - walking-bass / combined：2–16 个和弦
@@ -81,6 +92,7 @@ class BassNote:
     role: NoteRole
     interval: str | None  # 相对所属和弦根音的音程，如 "1"、"b3"、"8"；经过音为 None
     tab: TabPosition  # 弦位，如 TabPosition("A", 3)
+    label: str | None = None  # 谱上标注的文字，如 "上行"、"下行"、"终止"
 
 
 @dataclass(frozen=True)

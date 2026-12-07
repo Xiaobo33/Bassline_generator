@@ -1,7 +1,9 @@
 """四弦贝斯指法：为每个音选一个弦位（弦 + 品）。
 
 规则：
-1. 根音（第一个音）放在 E 弦或 A 弦上，选品位最低的按弦位置。
+1. 根音（第一个音）在最低的八度（Eb2 及以下）时放在 E 弦或 A 弦上；
+   更高的根音（walking bass 下行时的高八度根音）放在 D 弦或 G 弦上，五度和三度往下落在低音弦。
+   都选品位最低的按弦位置。
 2. 左手按「一指一品」覆盖 4 个品，有两种把位可选：
    - 食指按根音：覆盖 根音 ~ 根音+3 品（例：Cm 的 Eb 在 A 弦 6 品）
    - 中指按根音：覆盖 根音-1 ~ 根音+2 品（例：C 的 E 在 D 弦 2 品）
@@ -42,10 +44,14 @@ def positions_for(midi: int) -> list[TabPosition]:
     return fretted or options
 
 
+LOW_ROOT_MAX_MIDI = 39  # Eb2：最低八度的根音最高到这里
+
+
 def root_position(midi: int) -> TabPosition:
     options = positions_for(midi)
-    on_low_strings = [p for p in options if p.string in ("E", "A")]
-    return min(on_low_strings or options, key=lambda p: p.fret)
+    strings = ("E", "A") if midi <= LOW_ROOT_MAX_MIDI else ("D", "G")
+    preferred = [p for p in options if p.string in strings]
+    return min(preferred or options, key=lambda p: p.fret)
 
 
 def outside_hand(fret: int, hand: int) -> int:

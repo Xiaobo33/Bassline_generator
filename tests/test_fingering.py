@@ -46,7 +46,12 @@ def all_exercises():
             yield generate_exercise({"type": "chord-tones", "chords": [chord]})
             yield generate_exercise({"type": "root-fifth-octave", "chords": [chord]})
             for target in SUPPORTED_ROOTS:
-                yield generate_exercise({"type": "walking-bass", "chords": [chord, {"root": target, "quality": "major"}]})
+                for direction in ("up", "down", "alternate"):
+                    yield generate_exercise({
+                        "type": "walking-bass",
+                        "chords": [chord, {"root": target, "quality": "major"}],
+                        "direction": direction,
+                    })
 
 
 def test_every_tab_matches_its_pitch_and_stays_near_its_bar_root():
@@ -57,7 +62,9 @@ def test_every_tab_matches_its_pitch_and_stays_near_its_bar_root():
             assert 0 <= note.tab.fret <= 12
             assert STRINGS[note.tab.string] + note.tab.fret == note.midi
             root = bar_roots.setdefault(note.bar, note.tab)  # 每小节第一个音是这一小节的根音
-            assert root.string in ("E", "A"), exercise.description
+            bar_root_midi = next(n.midi for n in notes if n.bar == note.bar)
+            low_root = bar_root_midi <= 39  # 最低八度的根音在 E/A 弦，更高的（下行）在 D/G 弦
+            assert root.string in (("E", "A") if low_root else ("D", "G")), exercise.description
             if note.role == "chromatic-approach":
                 # 经过音属于下一个把位：在下一个根音同一根弦的相邻一品（下一个根音是空弦且从下方进入时除外）
                 nxt = notes[i + 1].tab

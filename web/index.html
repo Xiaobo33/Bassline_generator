@@ -92,6 +92,14 @@
   .presets span { margin-right: 4px; }
   .presets .chip { background: var(--lilac); font-size: 13px; }
 
+  /* walking bass 走法 */
+  .option-label { font-size: 13px; font-weight: 600; margin: 4px 0 8px; }
+  .segmented.three { grid-template-columns: repeat(3, 1fr); }
+  .pill.small { font-size: 13px; padding: 7px 10px; }
+  .option-hint { margin: 8px 0 14px; }
+  .cadence-hint { background: var(--cream); border-radius: 12px; padding: 10px 12px; margin: 0; color: var(--text); }
+  .tag.label { background: var(--bg); color: var(--lime); margin-left: 4px; }
+
   .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .field label { display: block; font-size: 13px; color: var(--text-soft); margin-bottom: 6px; }
   select { width: 100%; font: 500 14px var(--body); padding: 9px 12px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--white); color: var(--text); }
@@ -231,8 +239,27 @@
         </div>
       </div>
 
+      <div class="step" id="walkStep">
+        <div class="eyebrow">03 · Walking bass 走法</div>
+        <div class="option-label">走向</div>
+        <div class="segmented three" id="directions">
+          <button class="pill small" data-direction="up">↗ 上行</button>
+          <button class="pill small" data-direction="down">↘ 下行</button>
+          <button class="pill small" data-direction="alternate">↗↘ 交替</button>
+        </div>
+        <p class="hint option-hint" id="directionHint"></p>
+        <div class="option-label">经过音（第 4 拍）</div>
+        <div class="segmented three" id="approaches">
+          <button class="pill small" data-approach="auto">自动</button>
+          <button class="pill small" data-approach="above">上方半音</button>
+          <button class="pill small" data-approach="below">下方半音</button>
+        </div>
+        <p class="hint option-hint" id="approachHint"></p>
+        <p class="hint cadence-hint" id="cadenceHint"></p>
+      </div>
+
       <div class="step">
-        <div class="eyebrow">03 · 调号和速度</div>
+        <div class="eyebrow" id="keyStepTitle">04 · 调号和速度</div>
         <div class="field-row">
           <div class="field">
             <label for="key">调号</label>
@@ -300,6 +327,17 @@ const ROLE_LABELS = {
   "seventh": "七度", "octave": "八度", "chromatic-approach": "经过音",
 };
 const MAX_CHORDS = 16;
+const WALKING_TYPES = ["walking-bass", "combined"];
+const DIRECTION_HINTS = {
+  "up": "上行：根音在低把位，往上弹 根音 → 三度 → 五度。",
+  "down": "下行：根音在高一个八度，往下弹 根音 → 五度 → 三度。",
+  "alternate": "交替：单数小节上行、双数小节下行，线条起伏、最连贯。",
+};
+const APPROACH_HINTS = {
+  "auto": "自动：选离第 3 拍近的那一侧（上方或下方半音），手不用跳太远。",
+  "above": "上方半音：总是从下一个根音的上方半音滑进去，用 b 记号。",
+  "below": "下方半音：总是从下一个根音的下方半音滑进去，用 # 记号。",
+};
 const $ = (id) => document.getElementById(id);
 const chord = (root, quality) => ({ root, quality });
 const symbol = (c) => c.root + QUALITY_SUFFIX[c.quality];
@@ -312,7 +350,11 @@ const PRESETS = {
 };
 
 // 页面上所有输入都放在这里。chords 是和弦进行；draft 是正在选、还没加入的和弦
-const state = { type: "chord-tones", chords: [chord("C", "major")], draft: chord("C", "major"), key: "", tempo: 80 };
+const state = {
+  type: "chord-tones", chords: [chord("C", "major")], draft: chord("C", "major"),
+  direction: "up", approach: "auto",  // walking bass 走法
+  key: "", tempo: 80,
+};
 
 // ---------- alphaTab ----------
 const ALPHATAB = "https://cdn.jsdelivr.net/npm/@coderline/alphatab@1.8.4/dist";
@@ -386,6 +428,22 @@ function render() {
   $("addChord").disabled = state.chords.length >= MAX_CHORDS;
   $("tempo").textContent = state.tempo;
   renderProgression();
+  renderWalkOptions();
+}
+
+// walking bass 走法：只在 walking bass / 全部结合 时显示
+function renderWalkOptions() {
+  const walking = WALKING_TYPES.includes(state.type);
+  $("walkStep").style.display = walking ? "" : "none";
+  $("keyStepTitle").textContent = (walking ? "04" : "03") + " · 调号和速度";
+  for (const btn of $("directions").children) btn.classList.toggle("on", btn.dataset.direction === state.direction);
+  for (const btn of $("approaches").children) btn.classList.toggle("on", btn.dataset.approach === state.approach);
+  $("directionHint").textContent = DIRECTION_HINTS[state.direction];
+  $("approachHint").textContent = APPROACH_HINTS[state.approach];
+  const keyOption = [...$("key").options].find((o) => o.value === state.key);
+  const home = state.key ? keyOption.textContent + "的主和弦" : state.chords.length ? `第一个和弦 ${symbol(state.chords[0])}` : "第一个和弦";
+  $("cadenceHint").textContent = `终止：最后一个和弦也弹三和弦，再半音进入 ${home}，在它的根音上结束。` +
+    (state.key ? "" : "（选了调号就回到调的主和弦）");
 }
 
 // 和弦进行：C → A → D → G，每个和弦带一个 × 删除按钮
@@ -405,6 +463,7 @@ function renderProgression() {
 // 组成请求，格式和 Python 的 generate_exercise 参数一样（多一个 tempo）
 function buildRequest() {
   const request = { type: state.type, chords: state.chords, tempo: state.tempo };
+  if (WALKING_TYPES.includes(state.type)) Object.assign(request, { direction: state.direction, approach: state.approach });
   if (state.key) request.key = state.key;
   return request;
 }
@@ -418,7 +477,7 @@ async function generate() {
     showEmpty("先在左边加入一个和弦");
     return;
   }
-  if (["walking-bass", "combined"].includes(state.type) && state.chords.length < 2) {
+  if (WALKING_TYPES.includes(state.type) && state.chords.length < 2) {
     showEmpty("walking bass 要从一个和弦走到下一个，再加入至少一个和弦");
     return;
   }
@@ -462,7 +521,7 @@ function showNotes(notes) {
     <div class="note">
       <div class="pos">小节 ${n.bar} · 拍 ${n.beat}</div>
       <div class="name">${n.name}<small>${n.octave}</small></div>
-      <span class="tag role-${n.role}">${ROLE_LABELS[n.role]}${n.interval ? " · " + n.interval : ""}</span>
+      <span class="tag role-${n.role}">${ROLE_LABELS[n.role]}${n.interval ? " · " + n.interval : ""}</span>${n.label ? `<span class="tag label">${n.label}</span>` : ""}
       <div class="fret"><span class="string-dot">${n.tab.string}</span>${n.tab.string} 弦 ${n.tab.fret} 品</div>
     </div>`).join("");
 }
@@ -514,7 +573,9 @@ async function init() {
       render(); generate();
     };
   }
-  $("key").onchange = () => { state.key = $("key").value; generate(); };
+  $("key").onchange = () => { state.key = $("key").value; render(); generate(); };
+  for (const btn of $("directions").children) btn.onclick = () => { state.direction = btn.dataset.direction; render(); generate(); };
+  for (const btn of $("approaches").children) btn.onclick = () => { state.approach = btn.dataset.approach; render(); generate(); };
   $("slower").onclick = () => { state.tempo = Math.max(40, state.tempo - 10); render(); generate(); };
   $("faster").onclick = () => { state.tempo = Math.min(200, state.tempo + 10); render(); generate(); };
 

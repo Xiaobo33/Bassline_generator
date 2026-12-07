@@ -22,6 +22,8 @@ except ExerciseInputError as e:
 ```
 
 - 练习类型：`chord-tones`、`root-fifth-octave`、`walking-bass`、`combined`（前三种在同一个和弦进行上依次各走一遍）。所有练习都用 `chords` 传和弦进行，每个和弦一小节：和弦音、根音–五度–八度 1–16 个，`walking-bass` 和 `combined` 2–16 个
+- walking bass（`walking-bass` / `combined`）：每个和弦弹三和弦，第 4 拍半音进入下一个和弦；最后一个和弦也弹三和弦，再回到主和弦终止（选了 `key` 用调的主和弦，否则用第一个和弦）。
+  可选 `direction`：`up` 上行（默认）/ `down` 下行 / `alternate` 上下交替；可选 `approach`：`auto`（默认）/ `above` 上方半音 / `below` 下方半音
 - 可选 `key`：练习所在的调，决定五线谱调号，如 `"C"`、`"Eb"`、`"Am"`、`"Cm"`；不写则不加调号，直接在音符上标升降号
 - 和弦类型：`major` `minor` `diminished` `augmented` `sus4` `dominant7` `major7` `minor7` `half-diminished7` `diminished7`
 - 数据结构见 `src/bassline/models.py`，指法规则见 `fingering.py`，alphaTex 导出见 `alphatex.py`

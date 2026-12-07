@@ -12,8 +12,12 @@ def test_dm7_to_g7():
     tex = to_alphatex(walking("D", "minor7", "G", "dominant7"))
     assert "\\staff {score tabs}" in tex
     assert "\\tuning (G2 D2 A1 E1)" in tex
-    # A 弦 5 品、A 弦 8 品、D 弦 7 品、E 弦 4 品（Ab）| E 弦 3 品全音符（G）
-    assert tex.endswith('\\clef F4 5.3.4 {ch "Dm7"} 8.3.4 7.2.4 4.4{acc b}.4 | 3.4.1 {ch "G7"}\n')
+    # 每小节第一个音上方标和弦名和走法；最后回到 Dm7 终止
+    assert tex.endswith(
+        '\\clef F4 5.3.4 {ch "Dm7" txt "上行"} 8.3.4 7.2.4 4.4{acc b}.4'
+        ' | 3.4.4 {ch "G7" txt "上行"} 2.3.4 5.3.4 4.3{acc #}.4'
+        ' | 5.3.1 {ch "Dm7" txt "终止"}\n'
+    )
 
 
 def test_accidentals_follow_our_spelling():
@@ -60,5 +64,5 @@ def test_rests_fill_incomplete_bars():
         {"type": "combined", "chords": [{"root": "C", "quality": "major"}, {"root": "F", "quality": "major"}]}
     ))
     bars = tex.splitlines()[-1].split(" | ")
-    assert len(bars) == 6  # 和弦音 2 小节 + 根音–五度–八度 2 小节 + walking bass 2 小节
+    assert len(bars) == 7  # 和弦音 2 小节 + 根音–五度–八度 2 小节 + walking bass 3 小节（含终止）
     assert all(bar.endswith("r.4") for bar in bars[:4])  # 三和弦和根音–五度–八度都是 3 拍，各补一个休止符
