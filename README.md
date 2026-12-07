@@ -40,6 +40,7 @@ python3 web/server.py            # 本地预览网页 http://localhost:8000（�
 `web/index.html` 是纯静态页面：用 [Pyodide](https://pyodide.org) 在浏览器里运行 `src/bassline/` 的 Python 代码生成乐谱，
 用 [alphaTab](https://alphatab.net) 显示五线谱 + TAB 并播放。不需要后端服务器，可以直接放在 GitHub Pages 上。
 
+- 播放音色：页面上可以选 General MIDI 的 8 种贝斯（原声、指弹、拨片、无品、击勾 1/2、合成 1/2），默认指弹电贝斯
 - 本地预览：`python3 web/server.py`（不能直接双击打开 index.html，浏览器不允许 file:// 页面读取 .py 文件）
 - 发布：推送到 `main` 后，`.github/workflows/pages.yml` 会跑测试、组装网站（`index.html` + `bassline/*.py`）并发布。
   第一次使用前要在仓库 Settings → Pages → Source 选择 "GitHub Actions"。

@@ -16,8 +16,23 @@ DURATION_NUMBER = {"whole": 1, "half": 2, "quarter": 4, "eighth": 8}
 # 音名里的升降号 → alphaTex 的 acc 写法。不指定的话 alphaTab 会自己选，比如把 Ab 写成 G#
 ACCIDENTAL = {"#": "#", "##": "x", "b": "b", "bb": "bb"}
 
+# 播放音色：General MIDI 的 8 种贝斯。id → (GM 编号, 名称)
+BASS_INSTRUMENTS = {
+    "acoustic": (32, "原声贝斯"),
+    "finger": (33, "指弹电贝斯"),
+    "pick": (34, "拨片电贝斯"),
+    "fretless": (35, "无品贝斯"),
+    "slap1": (36, "击勾贝斯 1"),
+    "slap2": (37, "击勾贝斯 2"),
+    "synth1": (38, "合成贝斯 1"),
+    "synth2": (39, "合成贝斯 2"),
+}
+DEFAULT_INSTRUMENT = "finger"
 
-def to_alphatex(exercise: Exercise, tempo: int = 80) -> str:
+
+def to_alphatex(exercise: Exercise, tempo: int = 80, instrument: str = DEFAULT_INSTRUMENT) -> str:
+    """instrument 是 BASS_INSTRUMENTS 里的 id，决定播放音色。"""
+    program = BASS_INSTRUMENTS[instrument][0]
     header = [
         f'\\title "{exercise.description}"',
         f'\\subtitle "调：{key_label(exercise.key)}"' if exercise.key else "",  # 在标题下方显示调名
@@ -26,7 +41,7 @@ def to_alphatex(exercise: Exercise, tempo: int = 80) -> str:
         '\\track "Bass"',
         "\\staff {score tabs}",  # 同时显示五线谱和 TAB
         "\\tuning (G2 D2 A1 E1)",  # 四弦贝斯标准调弦
-        "\\instrument electricbassfinger",  # 播放音色：指弹电贝斯
+        f"\\instrument {program}",  # 播放音色（GM 编号）
         "\\displaytranspose 12",  # 贝斯谱习惯比实际音高高一个八度记谱
     ]
 

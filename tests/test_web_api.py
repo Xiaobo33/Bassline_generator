@@ -35,3 +35,11 @@ def test_json_wrappers():
     # 网页（Pyodide）传进来和拿回去的都是 JSON 字符串
     assert "alphatex" in json.loads(exercise_json(json.dumps(C_MAJOR)))
     assert json.loads(exercise_json("not json"))["error"]["code"] == "INVALID_REQUEST"
+
+
+def test_instrument():
+    assert {"value": "fretless", "label": "无品贝斯"} in options()["instruments"]
+    assert "\\instrument 33" in make_exercise(C_MAJOR)["alphatex"]  # 默认指弹电贝斯
+    assert "\\instrument 32" in make_exercise({**C_MAJOR, "instrument": "acoustic"})["alphatex"]
+    assert make_exercise({**C_MAJOR, "instrument": "piano"})["error"]["code"] == "INVALID_INSTRUMENT"
+    assert make_exercise({**C_MAJOR, "instrument": ["finger"]})["error"]["code"] == "INVALID_INSTRUMENT"
