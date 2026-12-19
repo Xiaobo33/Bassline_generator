@@ -26,6 +26,8 @@ NoteRole = Literal["root", "third", "fourth", "fifth", "seventh", "octave", "chr
 
 WalkDirection = Literal["up", "down", "alternate"]  # walking bass 走向：上行、下行、上下交替
 
+WalkTones = Literal["triad", "seventh", "arpeggio"]  # 每小节弹哪些音：三和弦、带七音、四个和弦音
+
 ApproachSide = Literal["auto", "above", "below"]  # 经过音：自动、上方半音、下方半音
 
 ErrorCode = Literal["INVALID_REQUEST", "UNSUPPORTED_EXERCISE_TYPE", "INVALID_ROOT", "UNSUPPORTED_QUALITY", "INVALID_KEY"]
@@ -47,9 +49,10 @@ class KeyOption(TypedDict, total=False):
 
 
 class WalkingOptions(TypedDict, total=False):
-    """walking-bass / combined 的可选走法，不写时 direction="up"、approach="auto"。"""
+    """walking-bass / combined 的可选走法，不写时 direction="up"、tones="triad"、approach="auto"。"""
 
     direction: WalkDirection
+    tones: WalkTones
     approach: ApproachSide
 
 

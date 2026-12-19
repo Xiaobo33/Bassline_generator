@@ -11,21 +11,23 @@ import json
 from .alphatex import BASS_INSTRUMENTS, DEFAULT_INSTRUMENT, key_label, to_alphatex
 from .generator import generate_exercise
 from .models import ExerciseInputError
+from .songs import catalog, find_songs
 from .theory import SUPPORTED_KEYS, SUPPORTED_QUALITIES, SUPPORTED_ROOTS
 
 
 def options() -> dict:
-    """页面上的选项：根音、和弦类型、调、音色。"""
+    """页面上的选项：根音、和弦类型、调、音色、曲库里的和弦进行。"""
     return {
         "roots": list(SUPPORTED_ROOTS),
         "qualities": list(SUPPORTED_QUALITIES),
         "keys": [{"value": k, "label": key_label(k)} for k in SUPPORTED_KEYS],
         "instruments": [{"value": k, "label": label} for k, (_, label) in BASS_INSTRUMENTS.items()],
+        "progressions": catalog(),
     }
 
 
 def make_exercise(request: object) -> dict:
-    """生成练习，返回 {"exercise": ..., "alphatex": ...}；输入有误时返回 {"error": {...}}。
+    """生成练习，返回 {"exercise": ..., "alphatex": ..., "songs": ...}；输入有误时返回 {"error": {...}}。
 
     除了 generate_exercise 的参数，还可以带两个只影响播放的参数：
     - "tempo"：每分钟拍数，40–200，默认 80
@@ -45,7 +47,11 @@ def make_exercise(request: object) -> dict:
         exercise = generate_exercise(request)  # type: ignore[arg-type]
     except ExerciseInputError as e:
         return {"error": e.to_dict()}
-    return {"exercise": exercise.to_dict(), "alphatex": to_alphatex(exercise, tempo=tempo, instrument=instrument)}
+    return {
+        "exercise": exercise.to_dict(),
+        "alphatex": to_alphatex(exercise, tempo=tempo, instrument=instrument),
+        "songs": find_songs(request["chords"]),  # type: ignore[index]
+    }
 
 
 def options_json() -> str:

@@ -66,7 +66,7 @@ def test_chord_tones_progression_one_bar_per_chord():
     assert pitches(ex) == ["C2", "E2", "G2", "A1", "C#2", "E2", "D2", "F#2", "A2", "G1", "B1", "D2"]
     assert [n.bar for n in ex.notes] == [1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4]
     assert [n.chord_symbol for n in ex.notes if n.role == "root"] == ["C", "A", "D", "G"]
-    assert ex.description.startswith("C → A → D → G 和弦音")
+    assert ex.description.startswith("C → A → D → G · 和弦音")
 
 
 # ---------- 根音–五度–八度 ----------
@@ -111,7 +111,7 @@ def test_walking_bass_1625_with_cadence():
     assert [c.symbol for c in ex.chords] == ["C", "A", "D", "G", "C"]
     assert labels(ex) == ["上行", "上行", "上行", "上行", "终止"]
     assert ex.notes[-1].duration == "whole"
-    assert ex.description.startswith("C → A → D → G → C walking bass：上行")
+    assert ex.description == "C → A → D → G → C · Walking bass"
 
 
 def test_walking_bass_roles():
@@ -139,6 +139,25 @@ def test_walking_bass_alternate():
         "C2",
     ]  # fmt: skip
     assert labels(ex) == ["上行", "下行", "上行", "下行", "终止"]
+
+
+def test_walking_bass_with_sevenths():
+    chords = ["D", "minor7", "G", "dominant7", "C", "major7"]
+    # 根音、五度、七度 + 经过音
+    assert pitches(generate("walking-bass", *chords, key="C", tones="seventh")) == [
+        "D2", "A2", "C3", "Ab1", "G1", "D2", "F2", "Db2", "C2",
+    ]  # fmt: skip
+    # 四个和弦音，没有经过音
+    up = generate("walking-bass", *chords, key="C", tones="arpeggio")
+    assert pitches(up) == ["D2", "F2", "A2", "C3", "G1", "B1", "D2", "F2", "C2"]
+    down = generate("walking-bass", *chords, key="C", tones="arpeggio", direction="down")
+    assert pitches(down) == ["D3", "C3", "A2", "F2", "G2", "F2", "D2", "B1", "C2"]
+
+
+@pytest.mark.parametrize("tones", ["seventh", "arpeggio"])
+def test_chords_without_seventh_fall_back_to_triad(tones):
+    chords = ["C", "major", "A", "minor", "D", "sus4"]
+    assert generate("walking-bass", *chords, tones=tones) == generate("walking-bass", *chords)
 
 
 def test_walking_bass_approach_side():
@@ -200,7 +219,7 @@ def test_long_progressions():
     for _ in range(300):
         n = rng.randint(2, 16)
         chords = [x for _ in range(n) for x in (rng.choice(SUPPORTED_ROOTS), rng.choice(SUPPORTED_QUALITIES))]
-        options = {"direction": rng.choice(["up", "down", "alternate"]), "approach": rng.choice(["auto", "above", "below"])}
+        options = {"direction": rng.choice(["up", "down", "alternate"]), "approach": rng.choice(["auto", "above", "below"]), "tones": rng.choice(["triad", "seventh", "arpeggio"])}
         walking_invariants(generate("walking-bass", *chords, **options))
 
 
@@ -249,6 +268,7 @@ def test_deterministic_and_json_serializable():
         (req("chord-tones", "C", "major", key=1), "INVALID_KEY", "key"),
         (req("walking-bass", "C", "major", "G", "major", direction="sideways"), "INVALID_REQUEST", "direction"),
         (req("walking-bass", "C", "major", "G", "major", approach="up"), "INVALID_REQUEST", "approach"),
+        (req("walking-bass", "C", "major", "G", "major", tones="ninth"), "INVALID_REQUEST", "tones"),
     ],
 )
 def test_invalid_input(request_, code, field):
