@@ -292,6 +292,7 @@
           <div class="progression" id="progression"></div>
           <button class="link" id="clearChords">清空</button>
         </div>
+        <div class="option-label">下一个和弦</div>
         <div class="chips" id="roots"></div>
         <div class="chips" id="qualities"></div>
         <button class="pill primary add-btn" id="addChord">+ 加入</button>
@@ -336,18 +337,19 @@
           <button class="pill small" data-value="alternate"><svg class="icon" aria-hidden="true"><use href="#i-alternate"/></svg>交替</button>
         </div>
         <div id="tonesBox">
-          <div class="option-label">和弦音</div>
-          <div class="segmented three" id="tones">
-            <button class="pill small" data-value="triad">1 3 5</button>
-            <button class="pill small" data-value="seventh">1 5 7</button>
+          <div class="option-label">七和弦</div>
+          <div class="segmented" id="tones">
             <button class="pill small" data-value="arpeggio">1 3 5 7</button>
+            <button class="pill small" data-value="seventh">1 5 7 + 经过音</button>
           </div>
         </div>
-        <div class="option-label">经过音</div>
-        <div class="segmented three" id="approaches">
-          <button class="pill small" data-value="auto">自动</button>
-          <button class="pill small" data-value="above">上方半音</button>
-          <button class="pill small" data-value="below">下方半音</button>
+        <div id="approachBox">
+          <div class="option-label">经过音</div>
+          <div class="segmented three" id="approaches">
+            <button class="pill small" data-value="auto">自动</button>
+            <button class="pill small" data-value="above">上方半音</button>
+            <button class="pill small" data-value="below">下方半音</button>
+          </div>
         </div>
       </div>
 
@@ -423,7 +425,7 @@ const COMMON_PROGRESSIONS = ["251", "1625", "blues"];  // 左边直接显示的�
 // 页面上所有输入都放在这里。chords 是和弦进行；draft 是正在选、还没加入的和弦
 const state = {
   type: "chord-tones", chords: [chord("C", "major")], draft: chord("C", "major"),
-  direction: "up", tones: "triad", approach: "auto",  // walking bass 走法
+  direction: "up", tones: "arpeggio", approach: "auto",  // walking bass 走法
   key: "", tempo: 80, instrument: "finger",
 };
 
@@ -564,7 +566,10 @@ function renderWalkOptions() {
   $("walkStep").hidden = !walking;
   $("keyStepTitle").textContent = (walking ? "04" : "03") + " · 调号、速度和音色";
   for (const [box, field] of WALK_CONTROLS) markSelected($(box), state[field]);
-  $("tonesBox").style.display = state.chords.some((c) => c.quality.endsWith("7")) ? "" : "none";  // 没有七和弦时选了也没区别
+  // 选了也没区别的选项不显示
+  const isSeventh = (c) => c.quality.endsWith("7");
+  $("tonesBox").hidden = !state.chords.some(isSeventh);
+  $("approachBox").hidden = state.tones === "arpeggio" && state.chords.length > 0 && state.chords.every(isSeventh);
 }
 
 // 和弦进行：C → A → D → G，每个和弦带一个 × 删除按钮

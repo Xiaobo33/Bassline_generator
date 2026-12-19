@@ -8,15 +8,15 @@ def walking(r1, q1, r2, q2):
     return generate_exercise({"type": "walking-bass", "chords": [{"root": r1, "quality": q1}, {"root": r2, "quality": q2}]})
 
 
-def test_dm7_to_g7():
-    tex = to_alphatex(walking("D", "minor7", "G", "dominant7"))
+def test_dm_to_g():
+    tex = to_alphatex(walking("D", "minor", "G", "major"))
     assert "\\staff {score tabs}" in tex
     assert "\\tuning (G2 D2 A1 E1)" in tex
-    # 每小节第一个音上方标和弦名和走法；最后回到 Dm7 终止
+    # 每小节第一个音上方标和弦名和走法；最后回到 Dm 终止
     assert tex.endswith(
-        '\\clef F4 5.3.4 {ch "Dm7" txt "上行"} 8.3.4 7.2.4 4.4{acc b}.4'
-        ' | 3.4.4 {ch "G7" txt "上行"} 2.3.4 5.3.4 4.3{acc #}.4'
-        ' | 5.3.1 {ch "Dm7" txt "终止"}\n'
+        '\\clef F4 5.3.4 {ch "Dm" txt "上行"} 8.3.4 7.2.4 4.4{acc b}.4'
+        ' | 3.4.4 {ch "G" txt "上行"} 2.3.4 5.3.4 4.3{acc #}.4'
+        ' | 5.3.1 {ch "Dm" txt "终止"}\n'
     )
 
 

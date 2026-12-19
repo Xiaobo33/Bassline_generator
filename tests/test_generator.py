@@ -115,7 +115,7 @@ def test_walking_bass_1625_with_cadence():
 
 
 def test_walking_bass_roles():
-    ex = generate("walking-bass", "D", "minor7", "G", "dominant7")
+    ex = generate("walking-bass", "D", "minor", "G", "major")
     assert pitches(ex) == ["D2", "F2", "A2", "Ab1", "G1", "B1", "D2", "C#2", "D2"]
     assert [n.role for n in ex.notes[:4]] == ["root", "third", "fifth", "chromatic-approach"]
     assert ex.total_beats == 12
@@ -154,10 +154,18 @@ def test_walking_bass_with_sevenths():
     assert pitches(down) == ["D3", "C3", "A2", "F2", "G2", "F2", "D2", "B1", "C2"]
 
 
-@pytest.mark.parametrize("tones", ["seventh", "arpeggio"])
-def test_chords_without_seventh_fall_back_to_triad(tones):
+@pytest.mark.parametrize("direction", ["up", "down", "alternate"])
+def test_walking_bass_plays_every_tone_of_the_chord(direction):
+    # 和弦写什么就弹什么：Cmaj7 要弹到 B，C 只弹 C E G
+    for root in SUPPORTED_ROOTS:
+        for quality in SUPPORTED_QUALITIES:
+            ex = generate("walking-bass", root, quality, "C" if root != "C" else "D", "major", direction=direction)
+            assert {n.name for n in ex.notes if n.bar == 1 and n.role != "chromatic-approach"} == set(ex.chords[0].tones)
+
+
+def test_tones_option_only_affects_seventh_chords():
     chords = ["C", "major", "A", "minor", "D", "sus4"]
-    assert generate("walking-bass", *chords, tones=tones) == generate("walking-bass", *chords)
+    assert generate("walking-bass", *chords, tones="seventh") == generate("walking-bass", *chords)
 
 
 def test_walking_bass_approach_side():
@@ -182,8 +190,13 @@ def test_cadence_goes_to_key_tonic():
     assert ex.chords[-1].symbol == "Am"
     # ii–V–I 本来就结束在主和弦上：直接在 Cmaj7 的根音上结束，不再多加一小节
     ex = generate("walking-bass", "D", "minor7", "G", "dominant7", "C", "major7", key="C")
-    assert pitches(ex) == ["D2", "F2", "A2", "Ab1", "G1", "B1", "D2", "Db2", "C2"]
+    assert pitches(ex) == ["D2", "F2", "A2", "C3", "G1", "B1", "D2", "F2", "C2"]
     assert [c.symbol for c in ex.chords] == ["Dm7", "G7", "Cmaj7"]
+    # 开头是 Cmaj7 就回到 Cmaj7，不会写成 C
+    ex = generate("walking-bass", "C", "major7", "A", "minor7", "D", "minor7", "G", "dominant7", key="C")
+    assert [c.symbol for c in ex.chords] == ["Cmaj7", "Am7", "Dm7", "G7", "Cmaj7"]
+    # 大小调不同的不算：C 小调里出现 C7，仍然回到 Cm
+    assert generate("walking-bass", "C", "dominant7", "F", "minor", key="Cm").chords[-1].symbol == "Cm"
 
 
 def test_cadence_without_key_goes_to_first_chord():
@@ -219,7 +232,7 @@ def test_long_progressions():
     for _ in range(300):
         n = rng.randint(2, 16)
         chords = [x for _ in range(n) for x in (rng.choice(SUPPORTED_ROOTS), rng.choice(SUPPORTED_QUALITIES))]
-        options = {"direction": rng.choice(["up", "down", "alternate"]), "approach": rng.choice(["auto", "above", "below"]), "tones": rng.choice(["triad", "seventh", "arpeggio"])}
+        options = {"direction": rng.choice(["up", "down", "alternate"]), "approach": rng.choice(["auto", "above", "below"]), "tones": rng.choice(["arpeggio", "seventh"])}
         walking_invariants(generate("walking-bass", *chords, **options))
 
 

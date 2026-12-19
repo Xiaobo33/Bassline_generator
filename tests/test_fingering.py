@@ -47,7 +47,7 @@ def all_exercises():
             yield generate_exercise({"type": "root-fifth-octave", "chords": [chord]})
             for target in SUPPORTED_ROOTS:
                 for direction in ("up", "down", "alternate"):
-                    for tones in ("triad", "seventh", "arpeggio"):
+                    for tones in ("arpeggio", "seventh"):
                         yield generate_exercise({
                             "type": "walking-bass",
                             "chords": [chord, {"root": target, "quality": "major"}],

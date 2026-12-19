@@ -44,7 +44,7 @@ MAX_CHORDS = 16  # 和弦进行最多几个和弦
 
 # walking bass 的走法选项
 WALK_DIRECTIONS: tuple[WalkDirection, ...] = ("up", "down", "alternate")
-WALK_TONES: tuple[WalkTones, ...] = ("triad", "seventh", "arpeggio")
+WALK_TONES: tuple[WalkTones, ...] = ("arpeggio", "seventh")
 APPROACH_SIDES: tuple[ApproachSide, ...] = ("auto", "above", "below")
 
 
@@ -119,7 +119,7 @@ def generate_exercise(request: Mapping[str, Any]) -> Exercise:
 def _walking_bass(chords: list[_Chord], walk: _Walk) -> tuple[list[_Chord], list[_Draft]]:
     """沿着一串和弦走 walking bass，最后回到主和弦终止（每个和弦一小节）。返回 (谱上出现的全部和弦, 音符)。
 
-    每小节：根音开头的 3 个和弦音 + 第 4 拍半音经过音，进入下一个和弦的根音（选哪些音见 _walking_tones）。
+    每小节从根音开始弹和弦音；只弹 3 个音时，第 4 拍用半音经过音进入下一个和弦的根音（见 _walking_tones）。
     - 上行：根音在最低的八度，往上弹
     - 下行：根音在高一个八度，往下弹
     最后一个和弦也照样弹一小节，然后进入主和弦（walk.home），在它的根音上结束（全音符）。
@@ -153,16 +153,14 @@ def _bar_direction(direction: WalkDirection, bar_index: int) -> str:
 def _walking_tones(chord: _Chord, root_midi: int, direction: str, tones: WalkTones) -> list[_Draft]:
     """一小节里的和弦音，从根音开始；3 个音时第 4 拍另加经过音。
 
-    - triad：根音、三度、五度
-    - seventh：根音、五度、七度
-    - arpeggio：根音、三度、五度、七度（占满 4 拍，没有经过音）
-    没有七音的和弦一律按 triad。下行时根音已在高八度，其余的音在它下面从高到低弹。
+    - 三和弦：根音、三度、五度
+    - 七和弦：tones="arpeggio" 弹根音、三度、五度、七度（占满 4 拍，没有经过音）；
+      tones="seventh" 弹根音、五度、七度
+    下行时根音已在高八度，其余的音在它下面从高到低弹。
     """
     root, *upper = CHORDS[chord.quality].tones  # 上方音：三度(或四度)、五度、(七度)
     if len(upper) == 3 and tones == "seventh":
         upper = upper[1:]
-    elif tones != "arpeggio":
-        upper = upper[:2]
     if direction == "up":
         line = [(root, root_midi), *((t, root_midi + t.semitones) for t in upper)]
     else:
@@ -299,11 +297,14 @@ def _resolve_walk(request: Mapping[str, Any], chords: list[_Chord], key: str | N
     if key:
         root, quality = key_chord(key)
         home = _Chord(root, quality, root.name + CHORDS[quality].suffix, lowest_root_midi(root))
+        # 进行里有同根音、同大小调性的和弦就用它：Cmaj7 开头就回到 Cmaj7，而不是 C
+        third = CHORDS[quality].tones[1]
+        home = next((c for c in chords if c.root == root and CHORDS[c.quality].tones[1] == third), home)
     else:
         home = chords[0]
     return _Walk(
         direction=choice("direction", WALK_DIRECTIONS, "up"),
-        tones=choice("tones", WALK_TONES, "triad"),
+        tones=choice("tones", WALK_TONES, "arpeggio"),
         approach=choice("approach", APPROACH_SIDES, "auto"),
         home=home,
     )

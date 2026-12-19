@@ -26,7 +26,7 @@ NoteRole = Literal["root", "third", "fourth", "fifth", "seventh", "octave", "chr
 
 WalkDirection = Literal["up", "down", "alternate"]  # walking bass 走向：上行、下行、上下交替
 
-WalkTones = Literal["triad", "seventh", "arpeggio"]  # 每小节弹哪些音：三和弦、带七音、四个和弦音
+WalkTones = Literal["arpeggio", "seventh"]  # 七和弦弹哪些音：1 3 5 7，或 1 5 7 + 经过音
 
 ApproachSide = Literal["auto", "above", "below"]  # 经过音：自动、上方半音、下方半音
 
@@ -46,7 +46,7 @@ class ExerciseOptions(TypedDict, total=False):
     """可选字段。"""
 
     key: str  # 练习所在的调，决定调号：大调如 "C"、"Eb"，小调如 "Am"、"Cm"。不写则不加调号
-    # 下面三个只用于 walking-bass / combined，默认 "up"、"triad"、"auto"
+    # 下面三个只用于 walking-bass / combined，默认 "up"、"arpeggio"、"auto"
     direction: WalkDirection
     tones: WalkTones
     approach: ApproachSide
