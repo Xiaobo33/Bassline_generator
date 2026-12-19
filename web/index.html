@@ -28,9 +28,11 @@
     --body: "Inter", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
     --mono: "JetBrains Mono", ui-monospace, monospace;
     --radius: 24px;
+    --nav: 64px;  /* 标题栏高度，固定在顶部；其他东西要避开它 */
   }
 
   * { box-sizing: border-box; }
+  html { scroll-padding-top: calc(var(--nav) + 12px); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }  /* 手机浏览器不要自己放大文字 */
   body { margin: 0; background: var(--cream); color: var(--text); font-family: var(--body); font-size: 15px; line-height: 1.5; }
   h1, h2, h3 { font-family: var(--display); margin: 0; letter-spacing: -0.02em; }
   em { font-style: italic; color: var(--green-mid); }
@@ -41,11 +43,13 @@
   .eyebrow::before { content: ""; width: 24px; height: 1.5px; background: currentColor; }
 
   /* ---------- 导航 ---------- */
-  nav { background: var(--bg); color: var(--cream); }
-  nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+  nav { position: sticky; top: 0; z-index: 2000; background: var(--bg); color: var(--cream); }
+  nav .wrap { display: flex; align-items: center; justify-content: space-between; height: var(--nav); }
   .logo { font-family: var(--display); font-weight: 700; font-size: 22px; letter-spacing: -0.03em; }
   .logo span { color: var(--lime); }
-  .nav-tag { font-size: 13px; padding: 6px 14px; border-radius: 100px; border: 1px solid rgba(243, 239, 229, 0.3); color: rgba(243, 239, 229, 0.8); }
+  .to-top { display: grid; place-items: center; width: 36px; height: 36px; border: none; border-radius: 50%; background: rgba(243, 239, 229, 0.14); color: var(--cream); font-size: 16px; cursor: pointer; opacity: 0; visibility: hidden; transition: opacity 0.2s, visibility 0.2s; }
+  .to-top.show { opacity: 1; visibility: visible; }
+  .to-top:hover { background: var(--lime); color: var(--bg); }
 
   /* ---------- Hero ---------- */
   .hero { margin: 20px 0; background: var(--lilac); border-radius: 32px; padding: 20px 40px; display: grid; grid-template-columns: 1.2fr 1fr; gap: 24px; align-items: center; overflow: hidden; }
@@ -64,7 +68,7 @@
 
   /* 药丸按钮：练习方式 */
   .segmented { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .pill { font: 600 14px var(--body); padding: 10px 16px; border-radius: 100px; border: 1.5px solid var(--bg); background: transparent; color: var(--bg); cursor: pointer; transition: background 0.15s, color 0.15s; }
+  .pill { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font: 600 14px var(--body); padding: 10px 16px; border-radius: 100px; border: 1.5px solid var(--bg); background: transparent; color: var(--bg); cursor: pointer; transition: background 0.15s, color 0.15s; }
   .pill:hover { background: var(--cream); }
   .pill.on, .pill.primary { background: var(--bg); color: var(--lime); }
   .pill:focus-visible, .chip:focus-visible { outline: 3px solid var(--lime); outline-offset: 2px; }
@@ -99,15 +103,16 @@
 
   .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .field label { display: block; font-size: 13px; color: var(--text-soft); margin-bottom: 6px; }
-  select { width: 100%; font: 500 14px var(--body); padding: 9px 12px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--white); color: var(--text); }
+  select, .stepper { height: 42px; }
+  select { width: 100%; font: 500 14px var(--body); padding: 0 12px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--white); color: var(--text); }
   .stepper { display: flex; align-items: center; justify-content: space-between; border: 1.5px solid var(--line); border-radius: 12px; padding: 2px; }
-  .stepper button { width: 34px; height: 34px; border: none; border-radius: 10px; background: var(--cream); font-size: 18px; cursor: pointer; color: var(--text); }
+  .stepper button { width: 34px; height: 100%; border: none; border-radius: 10px; background: var(--cream); font-size: 18px; cursor: pointer; color: var(--text); }
   .stepper output { font: 600 15px var(--mono); }
   .instrument-field { margin-top: 12px; }
 
   /* ---------- 右侧 ---------- */
   /* 滚动选项时乐谱固定不动；乐谱比屏幕高时不固定（.fits 由脚本加），否则看不到下半部分 */
-  .score-card.fits { position: sticky; top: 20px; }
+  .score-card.fits { position: sticky; top: calc(var(--nav) + 20px); }
   .score-head { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; margin-bottom: 8px; }
   .score-head h2 { font-size: 22px; }
   #share { flex: none; }
@@ -119,7 +124,7 @@
   .player { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
   .player .pill { white-space: nowrap; }
   .toggles { display: flex; gap: 6px; margin-left: 4px; }
-  .play-icon { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--lime); color: var(--bg); font-size: 10px; margin-right: 8px; vertical-align: -5px; }
+  .icon { width: 1em; height: 1em; flex: none; }
   #error { display: none; background: #ffe9e4; color: #9b2c16; padding: 12px 16px; border-radius: 14px; margin-bottom: 12px; font-size: 14px; }
   #score { min-height: 200px; overflow-x: auto; }
 
@@ -141,7 +146,7 @@
   .song-list li { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid var(--line); }
   .song-title { font: 600 17px var(--display); }
   .song-meta { font-size: 13px; color: var(--text-soft); }
-  .song-list a { font-size: 13px; font-weight: 600; color: var(--green-mid); white-space: nowrap; }
+  .song-list a { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; font-weight: 600; color: var(--green-mid); white-space: nowrap; }
   .next-box { background: var(--lilac); border-radius: var(--radius); padding: 24px 28px; margin-bottom: 14px; }
   .next-box p { margin: 0 0 12px; }
   .next-box .chips { margin-top: 0; }
@@ -149,6 +154,9 @@
   .catalog h3 { font-size: 18px; margin-bottom: 12px; }
   .catalog .chip { background: var(--white); }
   .catalog .chip:hover { background: var(--lime); }
+
+  .toast { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 3000; padding: 8px 14px; border-radius: 10px; background: rgba(255, 255, 255, 0.95); box-shadow: 0 2px 16px rgba(8, 32, 25, 0.14); color: #7b8580; font-size: 13px; opacity: 0; transition: opacity 0.2s; pointer-events: none; }
+  .toast.show { opacity: 1; }
 
   footer { background: var(--bg-deep); color: rgba(243, 239, 229, 0.6); font-size: 13px; padding: 24px 0; }
 
@@ -163,27 +171,69 @@
     .hero { grid-template-columns: 1fr; padding: 20px 24px; margin: 16px 0; }
     .hero svg { display: none; }
     /* 播放栏固定在屏幕底部，不用滑到乐谱才能播放 */
-    .player { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2000; margin: 0; justify-content: center; background: var(--white); border-top: 1px solid var(--line); padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); }
+    .player { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2000; margin: 0; justify-content: center; background: var(--bg); box-shadow: 0 -4px 20px rgba(8, 32, 25, 0.25); padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); }
+    .player .pill { border-color: rgba(243, 239, 229, 0.4); color: var(--cream); }
+    .player .pill.primary { background: var(--lime); border-color: var(--lime); color: var(--bg); }
+    .player .chip { background: rgba(243, 239, 229, 0.12); color: rgba(243, 239, 229, 0.75); }
+    .player .chip.on { background: rgba(197, 245, 74, 0.2); color: var(--lime); }
+    .player .pill:not(.primary):hover { background: rgba(243, 239, 229, 0.12); }
+    html { scroll-padding-bottom: 80px; }
     body { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
   }
+  @media (max-height: 500px) { :root { --nav: 46px; } }
   @media (max-width: 480px) {
     .wrap { padding: 0 16px; }
-    .card { padding: 20px; }
-    .nav-tag { display: none; }
+    .card { padding: 18px 16px; }
+    /* 字号整体小一号 */
+    body { font-size: 14px; }
+    :root { --nav: 52px; }
+    .logo { font-size: 19px; }
+    .hero { padding: 16px 18px; border-radius: 22px; }
+    .hero h1 { font-size: 22px; }
+    .hero p { font-size: 13px; margin-top: 6px; }
+    .eyebrow { font-size: 11px; }
+    .pill { font-size: 13px; padding: 9px 12px; }
+    .pill.small, .option-label, select { font-size: 12.5px; }
+    .chip { font-size: 13px; min-width: 40px; padding: 8px 11px; }
+    .presets, .presets .chip, .catalog .chip { font-size: 12px; }
+    .slot { font-size: 13px; padding-left: 12px; }
+    select, .stepper { height: 38px; }
+    .stepper output { font-size: 12.5px; }
+    .score-head h2 { font-size: 17px; }
+    .stats, .field label, .song-meta, .song-list a { font-size: 12px; }
+    .tag { font-size: 11px; padding: 3px 8px; }
+    .songs-section h2 { font-size: 21px; }
+    .songs-intro { font-size: 13px; margin-bottom: 14px; }
+    .song-group, .next-box { padding: 16px; }
+    .song-group-head h3, .catalog h3 { font-size: 16px; }
+    .song-title { font-size: 15px; }
+    .degrees { font-size: 12px; }
+    footer { font-size: 12px; }
+    .score-card { padding: 20px 12px 12px; }
+    .score-head { padding: 0 6px; }
     .player { flex-wrap: nowrap; gap: 6px; }
     .player .pill { padding: 9px 12px; font-size: 13px; }
     .player .chip { min-width: 0; padding: 8px 9px; font-size: 12px; white-space: nowrap; }
     .toggles { gap: 4px; margin: 0; }
-    .play-icon { margin-right: 5px; width: 18px; height: 18px; vertical-align: -4px; font-size: 8px; }
   }
 </style>
 </head>
 <body>
 
+<!-- 图标。不要用 ▶ ↗ 这类文字符号：手机会把它们显示成彩色 emoji -->
+<svg width="0" height="0" style="position: absolute" aria-hidden="true">
+  <symbol id="i-play" viewBox="0 0 16 16"><path d="M4 2.8v10.4a.8.8 0 0 0 1.2.7l8.6-5.2a.8.8 0 0 0 0-1.4L5.2 2.1a.8.8 0 0 0-1.2.7z" fill="currentColor"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 16 16"><path d="M4 2.5h2.8v11H4zM9.2 2.5H12v11H9.2z" fill="currentColor"/></symbol>
+  <symbol id="i-top" viewBox="0 0 16 16"><path d="M8 13V3.5M3.8 7.5 8 3.3l4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-up" viewBox="0 0 16 16"><path d="M4 12 12 4M6 4h6v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-down" viewBox="0 0 16 16"><path d="M4 4l8 8M12 6v6H6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-alternate" viewBox="0 0 16 16"><path d="M1.5 11.5 6 5l4 6 4.5-6.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
 <nav>
   <div class="wrap">
     <div class="logo">bassline<span>.</span></div>
-    <div class="nav-tag">四弦贝斯</div>
+    <button class="to-top" id="toTop" aria-label="回到顶部"><svg class="icon" aria-hidden="true"><use href="#i-top"/></svg></button>
   </div>
 </nav>
 
@@ -264,7 +314,7 @@
         <button class="pill small" id="share">分享</button>
       </div>
       <div class="player">
-        <button class="pill primary" id="play" disabled><span class="play-icon">▶</span>播放</button>
+        <button class="pill primary" id="play" disabled><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>播放</button>
         <button class="pill" id="stop">停止</button>
         <div class="toggles" id="toggles">
           <button class="chip" data-option="loop">循环</button>
@@ -281,9 +331,9 @@
         <div class="eyebrow">03 · Walking bass 走法</div>
         <div class="option-label">走向</div>
         <div class="segmented three" id="directions">
-          <button class="pill small" data-value="up">↗ 上行</button>
-          <button class="pill small" data-value="down">↘ 下行</button>
-          <button class="pill small" data-value="alternate">↗↘ 交替</button>
+          <button class="pill small" data-value="up"><svg class="icon" aria-hidden="true"><use href="#i-up"/></svg>上行</button>
+          <button class="pill small" data-value="down"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg>下行</button>
+          <button class="pill small" data-value="alternate"><svg class="icon" aria-hidden="true"><use href="#i-alternate"/></svg>交替</button>
         </div>
         <div id="tonesBox">
           <div class="option-label">和弦音</div>
@@ -338,11 +388,18 @@
   </section>
 </div>
 
+<div class="toast" id="toast" role="status"></div>
+
 <footer>
   <div class="wrap">bassline · 五线谱和 TAB 由 alphaTab 渲染</div>
 </footer>
 
 <script>
+// iPhone 点下拉框时会自动放大页面，这里关掉（iPhone 上仍然可以双指放大）
+if (/iPhone|iPad/.test(navigator.userAgent)) {
+  document.querySelector("meta[name=viewport]").content += ", maximum-scale=1";
+}
+
 const QUALITY_LABELS = {
   "major": "大三", "minor": "小三", "diminished": "减三", "augmented": "增三", "sus4": "挂四",
   "dominant7": "属七", "major7": "大七", "minor7": "小七", "half-diminished7": "半减七", "diminished7": "减七",
@@ -371,10 +428,16 @@ const state = {
 };
 
 // ---------- alphaTab ----------
+// 手机竖屏：缩小一点，一行两小节；更宽的屏幕由 alphaTab 自己排
+const phone = matchMedia("(max-width: 480px)");
+const scoreLayout = () => phone.matches
+  ? { scale: Math.min(0.85, innerWidth / 460), stretchForce: 0.5, barsPerRow: 2, padding: [4, 8] }
+  : { scale: 1, stretchForce: 1, barsPerRow: -1, padding: [35, 35] };
 const ALPHATAB = "https://cdn.jsdelivr.net/npm/@coderline/alphatab@1.8.4/dist";
 const api = new alphaTab.AlphaTabApi($("score"), {
   core: { fontDirectory: ALPHATAB + "/font/", enableLazyLoading: false },  // 乐谱很短，一次全部画完
   display: {
+    ...scoreLayout(),
     resources: {
       mainGlyphColor: "#0d2e23", secondaryGlyphColor: "#4d6158",
       staffLineColor: "#b9c4be", barSeparatorColor: "#0d2e23", barNumberColor: "#186b54",
@@ -391,7 +454,7 @@ api.playerStateChanged.on((e) => {
   // 只在播放、并且一屏放不下乐谱时才跟着光标滚动，否则页面会自己跳
   api.settings.player.scrollMode = playing && !$("scoreCard").classList.contains("fits") ? alphaTab.ScrollMode.Continuous : alphaTab.ScrollMode.Off;
   api.updateSettings();
-  $("play").innerHTML = `<span class="play-icon">${playing ? "❚❚" : "▶"}</span>${playing ? "暂停" : "播放"}`;
+  $("play").innerHTML = `<svg class="icon" aria-hidden="true"><use href="#${playing ? "i-pause" : "i-play"}"/></svg>${playing ? "暂停" : "播放"}`;
 });
 $("play").onclick = () => api.playPause();
 $("stop").onclick = () => api.stop();
@@ -400,10 +463,15 @@ $("stop").onclick = () => api.stop();
 function updateFits() {
   const bar = document.querySelector(".player");
   const barHeight = getComputedStyle(bar).position === "fixed" ? bar.offsetHeight : 0;  // 小屏幕上播放栏固定在底部
-  $("scoreCard").classList.toggle("fits", $("scoreCard").offsetHeight + barHeight + 40 <= innerHeight);
+  const navHeight = document.querySelector("nav").offsetHeight;
+  $("scoreCard").classList.toggle("fits", $("scoreCard").offsetHeight + navHeight + barHeight + 40 <= innerHeight);
+  api.settings.player.scrollOffsetY = -navHeight - 20;  // 播放时自动滚动，别让乐谱钻到标题栏下面
 }
 new ResizeObserver(updateFits).observe($("scoreCard"));
 window.addEventListener("resize", updateFits);
+
+window.addEventListener("scroll", () => $("toTop").classList.toggle("show", scrollY > 200), { passive: true });
+$("toTop").onclick = () => scrollTo({ top: 0, behavior: "smooth" });
 
 // 循环、节拍器、预备拍：个人习惯，记在这个浏览器里（不放进分享链接）
 const playback = { loop: true, metronome: false, countIn: false };
@@ -555,11 +623,19 @@ function loadFromUrl(options) {
   }).slice(0, MAX_CHORDS);
 }
 
+// 屏幕中间的小提示，过一会儿自己消失
+let toastTimer;
+function showToast(text) {
+  $("toast").textContent = text;
+  $("toast").classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $("toast").classList.remove("show"), 1500);
+}
+
 $("share").onclick = async () => {
   try {
     await navigator.clipboard.writeText(location.href);
-    $("share").textContent = "已复制链接";
-    setTimeout(() => ($("share").textContent = "分享"), 2000);
+    showToast("已复制链接");
   } catch {
     prompt("复制这个链接来分享：", location.href);
   }
@@ -622,7 +698,7 @@ function showSongs({ matches, next }) {
             <div class="song-meta">${[s.artist, s.year, s.note].filter(Boolean).join(" · ")}</div>
           </div>
           <a href="https://www.youtube.com/results?search_query=${encodeURIComponent(s.title + " " + s.artist)}"
-             target="_blank" rel="noopener" aria-label="在 YouTube 搜索 ${s.title}">去听 ↗</a>
+             target="_blank" rel="noopener" aria-label="在 YouTube 搜索 ${s.title}">去听<svg class="icon" aria-hidden="true"><use href="#i-up"/></svg></a>
         </li>`).join("")}
       </ul>
     </div>`).join("");
@@ -708,6 +784,11 @@ async function init() {
 
   loadFromUrl(options);
   update();
+  phone.onchange = () => {  // 手机横竖屏切换
+    Object.assign(api.settings.display, scoreLayout());
+    api.updateSettings();
+    generate();
+  };
   window.onhashchange = () => { loadFromUrl(options); update(); };  // 在同一个标签页里打开另一个链接
 }
 init();
