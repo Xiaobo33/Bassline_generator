@@ -17,7 +17,6 @@
     --green-mid: #186b54;
     --lime: #c5f54a;        /* 强调：选中、数字 */
     --lilac: #dadaff;       /* hero、标签 */
-    --lilac-deep: #b8b4f0;
     --cream: #f3efe5;       /* 页面底色 */
     --cream-soft: #e8e2d2;
     --white: #ffffff;
@@ -54,11 +53,13 @@
   .hero p { color: var(--text-soft); font-size: 16px; max-width: 460px; margin: 10px 0 0; }
   .hero svg { width: 100%; height: auto; max-height: 150px; }
 
-  /* ---------- 主体：左边输入，右边乐谱 ---------- */
-  .layout { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 20px; align-items: start; margin-bottom: 20px; }
+  /* ---------- 主体：左边选项，右边乐谱 ---------- */
+  .layout { display: grid; grid-template-columns: 380px minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 20px; align-items: start; margin-bottom: 20px; }
   .layout > * { min-width: 0; }
+  .options-main, .options-more { grid-column: 1; }
+  .score-card { grid-column: 2; grid-row: 1 / span 2; }
   .card { background: var(--white); border-radius: var(--radius); padding: 28px; }
-  .step + .step { margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--line); }
+  .step:not([hidden]) ~ .step { margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--line); }
   .step h3 { font-size: 18px; margin-bottom: 12px; }
 
   /* 药丸按钮：练习方式 */
@@ -105,13 +106,12 @@
   .instrument-field { margin-top: 12px; }
 
   /* ---------- 右侧 ---------- */
-  .stats { background: var(--lime); border-radius: var(--radius); padding: 24px 28px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
-  .stat b { display: block; font: 700 clamp(36px, 4vw, 52px)/1 var(--display); letter-spacing: -0.05em; }
-  .stat b small { font-size: 0.45em; letter-spacing: 0; margin-left: 2px; }
-  .stat span { font-size: 13px; color: var(--green-mid); font-weight: 500; }
-
-  .score-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  /* 滚动选项时乐谱固定不动；乐谱比屏幕高时不固定（.fits 由脚本加），否则看不到下半部分 */
+  .score-card.fits { position: sticky; top: 20px; }
+  .score-head { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; margin-bottom: 8px; }
   .score-head h2 { font-size: 22px; }
+  #share { flex: none; }
+  .stats { font-size: 13px; color: var(--text-soft); margin-top: 4px; }
   .tags { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
   .tag { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 100px; background: var(--cream-soft); }
   .tag.lime { background: var(--lime); }
@@ -153,8 +153,13 @@
   footer { background: var(--bg-deep); color: rgba(243, 239, 229, 0.6); font-size: 13px; padding: 24px 0; }
 
   /* ---------- 窄屏 ---------- */
-  @media (max-width: 900px) {
-    .layout { grid-template-columns: minmax(0, 1fr); }
+  @media (max-width: 760px) {
+    .layout { display: flex; flex-direction: column; align-items: stretch; }
+    .score-card.fits { position: static; }
+  }
+  @media (max-width: 900px), (max-height: 500px) {
+    .layout { grid-template-columns: 320px minmax(0, 1fr); }
+    .options-main .pill { padding: 10px 8px; white-space: nowrap; }
     .hero { grid-template-columns: 1fr; padding: 20px 24px; margin: 16px 0; }
     .hero svg { display: none; }
     /* 播放栏固定在屏幕底部，不用滑到乐谱才能播放 */
@@ -164,7 +169,6 @@
   @media (max-width: 480px) {
     .wrap { padding: 0 16px; }
     .card { padding: 20px; }
-    .stats { padding: 20px; }
     .nav-tag { display: none; }
     .player { flex-wrap: nowrap; gap: 6px; }
     .player .pill { padding: 9px 12px; font-size: 13px; }
@@ -220,8 +224,8 @@
   </section>
 
   <div class="layout">
-    <!-- 左：输入 -->
-    <div class="card">
+    <!-- 两张选项卡在左，乐谱在右；手机上按这里的顺序从上到下 -->
+    <div class="card options-main">
       <div class="step">
         <div class="eyebrow">01 · 练习方式</div>
         <div class="segmented" id="types">
@@ -241,14 +245,38 @@
         <div class="chips" id="roots"></div>
         <div class="chips" id="qualities"></div>
         <button class="pill primary add-btn" id="addChord">+ 加入</button>
-        <div class="presets">
+        <div class="presets" id="presets">
           <span>常用进行</span>
-          <button class="chip" data-preset="251">ii–V–I</button>
-          <button class="chip" data-preset="1625">I–vi–ii–V</button>
-          <button class="chip" data-preset="blues">布鲁斯 12 小节</button>
         </div>
       </div>
 
+    </div>
+
+    <!-- 乐谱 -->
+    <div class="card score-card" id="scoreCard">
+      <div id="error"></div>
+      <div class="score-head">
+        <div>
+          <h2 id="title">正在加载…</h2>
+          <div class="stats" id="stats"></div>
+          <div class="tags" id="tags"></div>
+        </div>
+        <button class="pill small" id="share">分享</button>
+      </div>
+      <div class="player">
+        <button class="pill primary" id="play" disabled><span class="play-icon">▶</span>播放</button>
+        <button class="pill" id="stop">停止</button>
+        <div class="toggles" id="toggles">
+          <button class="chip" data-option="loop">循环</button>
+          <button class="chip" data-option="metronome">节拍器</button>
+          <button class="chip" data-option="countIn">预备拍</button>
+        </div>
+      </div>
+      <div id="score"></div>
+    </div>
+
+    <!-- 走法、调号、速度、音色 -->
+    <div class="card options-more">
       <div class="step" id="walkStep">
         <div class="eyebrow">03 · Walking bass 走法</div>
         <div class="option-label">走向</div>
@@ -260,9 +288,9 @@
         <div id="tonesBox">
           <div class="option-label">和弦音</div>
           <div class="segmented three" id="tones">
-            <button class="pill small" data-value="triad">三和弦</button>
-            <button class="pill small" data-value="seventh">带七音</button>
-            <button class="pill small" data-value="arpeggio">全部</button>
+            <button class="pill small" data-value="triad">1 3 5</button>
+            <button class="pill small" data-value="seventh">1 5 7</button>
+            <button class="pill small" data-value="arpeggio">1 3 5 7</button>
           </div>
         </div>
         <div class="option-label">经过音</div>
@@ -296,35 +324,6 @@
       </div>
     </div>
 
-    <!-- 右：数字 + 乐谱 -->
-    <div>
-      <div class="stats">
-        <div class="stat"><b id="statNotes">–</b><span>个音</span></div>
-        <div class="stat"><b id="statBars">–</b><span>小节</span></div>
-        <div class="stat"><b id="statTempo">80<small>bpm</small></b><span>速度</span></div>
-      </div>
-
-      <div class="card">
-        <div id="error"></div>
-        <div class="score-head">
-          <div>
-            <h2 id="title">正在加载…</h2>
-            <div class="tags" id="tags"></div>
-          </div>
-          <button class="pill small" id="share">复制链接</button>
-        </div>
-        <div class="player">
-          <button class="pill primary" id="play" disabled><span class="play-icon">▶</span>播放</button>
-          <button class="pill" id="stop">停止</button>
-          <div class="toggles" id="toggles">
-            <button class="chip" data-option="loop">循环</button>
-            <button class="chip" data-option="metronome">节拍器</button>
-            <button class="chip" data-option="countIn">预备拍</button>
-          </div>
-        </div>
-        <div id="score"></div>
-      </div>
-    </div>
   </div>
 
   <section class="songs-section">
@@ -362,12 +361,7 @@ const $ = (id) => document.getElementById(id);
 const chord = (root, quality) => ({ root, quality });
 const symbol = (c) => c.root + QUALITY_SUFFIX[c.quality];
 
-// 常用和弦进行（顺便设好调号）
-const PRESETS = {
-  "251": { key: "C", chords: [chord("D", "minor7"), chord("G", "dominant7"), chord("C", "major7")] },
-  "1625": { key: "C", chords: [chord("C", "major7"), chord("A", "minor7"), chord("D", "minor7"), chord("G", "dominant7")] },
-  "blues": { key: "F", chords: ["F", "Bb", "F", "F", "Bb", "Bb", "F", "F", "C", "Bb", "F", "C"].map((r) => chord(r, "dominant7")) },
-};
+const COMMON_PROGRESSIONS = ["251", "1625", "blues"];  // 左边直接显示的常用进行，其余在页面底部
 
 // 页面上所有输入都放在这里。chords 是和弦进行；draft 是正在选、还没加入的和弦
 const state = {
@@ -394,13 +388,22 @@ api.playerStateChanged.on((e) => {
   const playing = e.state === alphaTab.synth.PlayerState.Playing;
   $("score").classList.toggle("playing", playing);
   if (playing) $("score").scrollIntoView({ behavior: "smooth", block: "nearest" });
-  // 只在播放时跟着光标滚动，否则打开页面、改选项时页面会自己跳
-  api.settings.player.scrollMode = playing ? alphaTab.ScrollMode.Continuous : alphaTab.ScrollMode.Off;
+  // 只在播放、并且一屏放不下乐谱时才跟着光标滚动，否则页面会自己跳
+  api.settings.player.scrollMode = playing && !$("scoreCard").classList.contains("fits") ? alphaTab.ScrollMode.Continuous : alphaTab.ScrollMode.Off;
   api.updateSettings();
   $("play").innerHTML = `<span class="play-icon">${playing ? "❚❚" : "▶"}</span>${playing ? "暂停" : "播放"}`;
 });
 $("play").onclick = () => api.playPause();
 $("stop").onclick = () => api.stop();
+
+// 乐谱卡片整个放得进屏幕时才固定
+function updateFits() {
+  const bar = document.querySelector(".player");
+  const barHeight = getComputedStyle(bar).position === "fixed" ? bar.offsetHeight : 0;  // 小屏幕上播放栏固定在底部
+  $("scoreCard").classList.toggle("fits", $("scoreCard").offsetHeight + barHeight + 40 <= innerHeight);
+}
+new ResizeObserver(updateFits).observe($("scoreCard"));
+window.addEventListener("resize", updateFits);
 
 // 循环、节拍器、预备拍：个人习惯，记在这个浏览器里（不放进分享链接）
 const playback = { loop: true, metronome: false, countIn: false };
@@ -448,21 +451,30 @@ api.postRenderFinished.on(renderDone);
 api.error.on(renderDone);
 
 // ---------- 输入控件 ----------
+function addChip(container, text, onclick, className = "") {
+  const chip = document.createElement("button");
+  chip.className = `chip ${className}`;
+  chip.textContent = text;
+  chip.onclick = onclick;
+  container.append(chip);
+  return chip;
+}
+
 // 一组小圆片：点一个就把 draft 的 field（root 或 quality）改成它
-function chipGroup(container, items, field, extraClass = "") {
-  container.innerHTML = "";
+function chipGroup(container, items, field, className) {
   for (const { value, label } of items) {
-    const chip = document.createElement("button");
-    chip.className = `chip ${extraClass}`;
-    chip.textContent = label;
-    chip.dataset.value = value;
-    chip.onclick = () => { state.draft[field] = value; render(); };
-    container.append(chip);
+    addChip(container, label, () => { state.draft[field] = value; render(); }, className).dataset.value = value;
   }
 }
 
 function markSelected(container, value) {
   for (const el of container.children) el.classList.toggle("on", el.dataset.value === value);
+}
+
+// 选项改了：更新控件并重新生成
+function update() {
+  render();
+  generate();
 }
 
 function render() {
@@ -481,7 +493,7 @@ function render() {
 // walking bass 走法：只在 walking bass / 全部结合 时显示
 function renderWalkOptions() {
   const walking = WALKING_TYPES.includes(state.type);
-  $("walkStep").style.display = walking ? "" : "none";
+  $("walkStep").hidden = !walking;
   $("keyStepTitle").textContent = (walking ? "04" : "03") + " · 调号、速度和音色";
   for (const [box, field] of WALK_CONTROLS) markSelected($(box), state[field]);
   $("tonesBox").style.display = state.chords.some((c) => c.quality.endsWith("7")) ? "" : "none";  // 没有七和弦时选了也没区别
@@ -496,7 +508,7 @@ function renderProgression() {
     const slot = document.createElement("span");
     slot.className = "slot";
     slot.innerHTML = `${symbol(c)}<button class="x" aria-label="删除 ${symbol(c)}">×</button>`;
-    slot.querySelector(".x").onclick = () => { state.chords.splice(i, 1); render(); generate(); };
+    slot.querySelector(".x").onclick = () => { state.chords.splice(i, 1); update(); };
     box.append(slot);
   });
 }
@@ -546,18 +558,15 @@ function loadFromUrl(options) {
 $("share").onclick = async () => {
   try {
     await navigator.clipboard.writeText(location.href);
-    $("share").textContent = "已复制 ✓";
-    setTimeout(() => ($("share").textContent = "复制链接"), 1500);
+    $("share").textContent = "已复制链接";
+    setTimeout(() => ($("share").textContent = "分享"), 2000);
   } catch {
-    prompt("复制这个链接：", location.href);
+    prompt("复制这个链接来分享：", location.href);
   }
 };
 
 // ---------- 生成 ----------
-let latestRequest = 0;  // 连续点击时只用最后一次请求的结果，避免旧结果覆盖新结果
-
-async function generate() {
-  const requestId = ++latestRequest;
+function generate() {
   saveToUrl();
   if (!state.chords.length) {
     showEmpty("先加入一个和弦");
@@ -568,7 +577,6 @@ async function generate() {
     return;
   }
   const data = JSON.parse(python.exercise_json(JSON.stringify(buildRequest())));
-  if (requestId !== latestRequest) return;
   $("error").style.display = data.error ? "block" : "none";
   if (data.error) {
     $("error").textContent = data.error.message;
@@ -585,16 +593,13 @@ function showEmpty(message) {
   $("error").style.display = "none";
   $("score").style.visibility = "hidden";
   $("title").textContent = message;
-  $("tags").innerHTML = "";
+  $("tags").innerHTML = $("stats").textContent = "";
   showSongs({ matches: [], next: [] });
-  $("statNotes").textContent = $("statBars").textContent = "–";
 }
 
 function showSummary(ex) {
   $("title").textContent = ex.description;
-  $("statNotes").textContent = ex.notes.length;
-  $("statBars").textContent = Math.ceil(ex.total_beats / 4);
-  $("statTempo").innerHTML = `${state.tempo}<small>bpm</small>`;
+  $("stats").textContent = `${Math.ceil(ex.total_beats / 4)} 小节 · ${ex.notes.length} 个音 · ${state.tempo} BPM`;
   const uniqueChords = [...new Map(ex.chords.map((c) => [c.symbol, c])).values()];  // 重复的和弦只显示一次
   const keyOption = [...$("key").options].find((o) => o.value === ex.key);
   $("tags").innerHTML =
@@ -628,11 +633,7 @@ function showSongs({ matches, next }) {
   box.innerHTML = `<p>${next.length ? "还差几个和弦，点一下补齐：" : state.chords.length < 2
     ? "再加几个和弦，就能看到哪些歌用了同样的进行。" : "曲库里还没有用这个进行的歌。可以从下面挑一个常见的进行。"}</p><div class="chips"></div>`;
   for (const n of next) {
-    const chip = document.createElement("button");
-    chip.className = "chip";
-    chip.textContent = `+ ${n.chords.map(symbol).join(" → ")}（${n.name}）`;
-    chip.onclick = () => { state.chords.push(...n.chords); render(); generate(); };
-    box.querySelector(".chips").append(chip);
+    addChip(box.querySelector(".chips"), `+ ${n.chords.map(symbol).join(" → ")}（${n.name}）`, () => { state.chords.push(...n.chords); update(); });
   }
   $("songs").append(box);
 }
@@ -642,13 +643,28 @@ function showSongs({ matches, next }) {
 const PYTHON_FILES = ["__init__.py", "models.py", "theory.py", "fingering.py", "generator.py", "alphatex.py", "songs.py", "web_api.py"];
 let python;  // 加载好后是 { options_json, exercise_json } 两个 Python 函数
 
+// 网络偶尔断一下时自动重试，最多 3 次
+async function retry(task) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await task();
+    } catch (e) {
+      if (attempt === 3 || location.protocol === "file:") throw e;
+      await new Promise((resolve) => setTimeout(resolve, 500 * attempt));
+    }
+  }
+}
+
 async function loadPython() {
-  const pyodide = await loadPyodide();
+  const pyodide = await retry(() => loadPyodide());
   pyodide.FS.mkdirTree("/home/pyodide/bassline");
   for (const file of PYTHON_FILES) {
-    const response = await fetch(`bassline/${file}`);
-    if (!response.ok) throw new Error(`读取 bassline/${file} 失败（${response.status}）`);
-    pyodide.FS.writeFile(`/home/pyodide/bassline/${file}`, await response.text());
+    const code = await retry(async () => {
+      const response = await fetch(`bassline/${file}`);
+      if (!response.ok) throw new Error(`读取 bassline/${file} 失败（${response.status}）`);
+      return response.text();
+    });
+    pyodide.FS.writeFile(`/home/pyodide/bassline/${file}`, code);
   }
   const webApi = pyodide.pyimport("bassline.web_api");
   return { options_json: webApi.options_json, exercise_json: webApi.exercise_json };
@@ -672,43 +688,27 @@ async function init() {
   chipGroup($("roots"), options.roots.map((r) => ({ value: r, label: r })), "root", "root");
   chipGroup($("qualities"), options.qualities.map((q) => ({ value: q, label: QUALITY_LABELS[q] ?? q })), "quality");
   for (const k of options.keys) $("key").add(new Option(k.label, k.value));
-  for (const i of options.instruments) $("instrument").add(new Option(i.label, i.value, false, i.value === state.instrument));
+  for (const i of options.instruments) $("instrument").add(new Option(i.label, i.value));
 
-  for (const btn of $("types").children) btn.onclick = () => { state.type = btn.dataset.type; render(); generate(); };
-  $("addChord").onclick = () => { state.chords.push({ ...state.draft }); render(); generate(); };
-  $("clearChords").onclick = () => { state.chords = []; render(); generate(); };
-  for (const p of options.progressions) {  // 载入曲库里的进行
-    const chip = document.createElement("button");
-    chip.className = "chip";
-    chip.textContent = p.name;
-    chip.onclick = () => {
-      state.chords = p.chords.map((c) => ({ ...c }));
-      state.key = "";
-      render(); generate();
-      $("types").scrollIntoView({ behavior: "smooth", block: "center" });
-    };
-    $("catalog").append(chip);
+  for (const btn of $("types").children) btn.onclick = () => { state.type = btn.dataset.type; update(); };
+  $("addChord").onclick = () => { state.chords.push({ ...state.draft }); update(); };
+  $("clearChords").onclick = () => { state.chords = []; update(); };
+  for (const p of options.progressions) {
+    const load = () => { state.chords = p.chords.map((c) => ({ ...c })); state.key = p.key; update(); };
+    addChip($("catalog"), p.name, () => { load(); $("types").scrollIntoView({ behavior: "smooth", block: "center" }); });
+    if (COMMON_PROGRESSIONS.includes(p.id)) addChip($("presets"), p.name, load);
   }
-  for (const btn of document.querySelectorAll("[data-preset]")) {
-    btn.onclick = () => {
-      const preset = PRESETS[btn.dataset.preset];
-      state.chords = preset.chords.map((c) => ({ ...c }));
-      state.key = preset.key;
-      render(); generate();
-    };
-  }
-  $("key").onchange = () => { state.key = $("key").value; render(); generate(); };
-  $("instrument").onchange = () => { state.instrument = $("instrument").value; generate(); };
+  $("key").onchange = () => { state.key = $("key").value; update(); };
+  $("instrument").onchange = () => { state.instrument = $("instrument").value; update(); };
   for (const [box, field] of WALK_CONTROLS) {
-    for (const btn of $(box).children) btn.onclick = () => { state[field] = btn.dataset.value; render(); generate(); };
+    for (const btn of $(box).children) btn.onclick = () => { state[field] = btn.dataset.value; update(); };
   }
-  $("slower").onclick = () => { state.tempo = Math.max(40, state.tempo - 10); render(); generate(); };
-  $("faster").onclick = () => { state.tempo = Math.min(200, state.tempo + 10); render(); generate(); };
+  $("slower").onclick = () => { state.tempo = Math.max(40, state.tempo - 10); update(); };
+  $("faster").onclick = () => { state.tempo = Math.min(200, state.tempo + 10); update(); };
 
   loadFromUrl(options);
-  render();
-  generate();
-  window.onhashchange = () => { loadFromUrl(options); render(); generate(); };  // 在同一个标签页里打开另一个链接
+  update();
+  window.onhashchange = () => { loadFromUrl(options); update(); };  // 在同一个标签页里打开另一个链接
 }
 init();
 </script>

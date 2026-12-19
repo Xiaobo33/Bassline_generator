@@ -98,34 +98,26 @@ def generate_exercise(request: Mapping[str, Any]) -> Exercise:
     chords = _resolve_progression(request.get("chords"), 2 if needs_two else 1)
     walk = _resolve_walk(request, chords, key)
 
+    tones = [_chord_tone_drafts(c) for c in chords]
+    fifths = [_root_fifth_octave_drafts(c) for c in chords]
     if ex_type == "chord-tones":
-        exercise = _chord_tones(chords)
+        exercise = _exercise(ex_type, "和弦音", chords, tones)
     elif ex_type == "root-fifth-octave":
-        exercise = _root_fifth_octave(chords)
-    elif ex_type == "walking-bass":
-        exercise = _walking_bass(chords, walk)
+        exercise = _exercise(ex_type, "根音–五度–八度", chords, fifths)
     else:
-        exercise = _combined(chords, walk)
+        all_chords, walking = _walking_bass(chords, walk)
+        if ex_type == "walking-bass":
+            exercise = _exercise(ex_type, "Walking bass", all_chords, [walking])
+        else:  # 三种练习在同一个和弦进行上依次各走一遍
+            exercise = _exercise("combined", "综合练习", all_chords, [*tones, *fifths, walking])
     return replace(exercise, key=key)
 
 
 # ---------- 各种练习的规则（每个和弦一小节） ----------
 
 
-def _chord_tones(chords: list[_Chord]) -> Exercise:
-    """和弦音：每个和弦从低音区根音向上依次弹出所有和弦音，四分音符。"""
-    parts = [_finish("chord-tones", "", [c], _chord_tone_drafts(c)) for c in chords]
-    return _concat("chord-tones", f"{_symbols(chords)} · 和弦音", chords, parts)
-
-
-def _root_fifth_octave(chords: list[_Chord]) -> Exercise:
-    """根音–五度–八度：每个和弦三个四分音符。五度按和弦类型取 5、b5 或 #5。"""
-    parts = [_finish("root-fifth-octave", "", [c], _root_fifth_octave_drafts(c)) for c in chords]
-    return _concat("root-fifth-octave", f"{_symbols(chords)} · 根音–五度–八度", chords, parts)
-
-
-def _walking_bass(chords: list[_Chord], walk: _Walk) -> Exercise:
-    """沿着一串和弦走 walking bass，最后回到主和弦终止（每个和弦一小节）。
+def _walking_bass(chords: list[_Chord], walk: _Walk) -> tuple[list[_Chord], list[_Draft]]:
+    """沿着一串和弦走 walking bass，最后回到主和弦终止（每个和弦一小节）。返回 (谱上出现的全部和弦, 音符)。
 
     每小节：根音开头的 3 个和弦音 + 第 4 拍半音经过音，进入下一个和弦的根音（选哪些音见 _walking_tones）。
     - 上行：根音在最低的八度，往上弹
@@ -134,7 +126,10 @@ def _walking_bass(chords: list[_Chord], walk: _Walk) -> Exercise:
     如果进行本来就结束在主和弦上（如 ii–V–I），就直接在这个和弦的根音上结束。
     例：C → A → D → G（上行）：C E G Bb | A C# E Eb | D F# A Ab | G B D Db | C
     """
-    bar_chords, final, all_chords = _walk_plan(chords, walk.home)
+    if chords[-1].root.pitch_class == walk.home.root.pitch_class:  # 已经结束在主和弦上
+        bar_chords, final = chords[:-1], chords[-1]
+    else:
+        bar_chords, final = chords, walk.home
     directions = [_bar_direction(walk.direction, i) for i in range(len(bar_chords))]
     roots = [c.root_midi + (12 if d == "down" else 0) for c, d in zip(bar_chords, directions)]
     targets = [*roots[1:], final.root_midi]  # 每小节的经过音要进入的下一个根音
@@ -146,15 +141,7 @@ def _walking_bass(chords: list[_Chord], walk: _Walk) -> Exercise:
             bar.append(_approach(chord, beat3_midi=bar[2].midi, target_midi=target_midi, side=walk.approach))
         drafts += bar
     drafts.append(_Draft(final.root, final.root_midi, "whole", final, "root", "1", label="终止"))
-
-    return _finish("walking-bass", f"{_symbols(all_chords)} · Walking bass", all_chords, drafts)
-
-
-def _walk_plan(chords: list[_Chord], home: _Chord) -> tuple[list[_Chord], _Chord, list[_Chord]]:
-    """返回 (弹三和弦的和弦, 最后终止的和弦, 谱上出现的全部和弦)。"""
-    if chords[-1].root.pitch_class == home.root.pitch_class:  # 已经结束在主和弦上
-        return chords[:-1], chords[-1], chords
-    return chords, home, [*chords, home]
+    return [*bar_chords, final], drafts
 
 
 def _bar_direction(direction: WalkDirection, bar_index: int) -> str:
@@ -208,14 +195,8 @@ def _approach(chord: _Chord, beat3_midi: int, target_midi: int, side: ApproachSi
     return _Draft(pitch, midi, "quarter", chord, "chromatic-approach", None)
 
 
-def _combined(chords: list[_Chord], walk: _Walk) -> Exercise:
-    """三种练习在同一个和弦进行上依次各走一遍：和弦音 → 根音–五度–八度 → walking bass。"""
-    parts = [_chord_tones(chords), _root_fifth_octave(chords), _walking_bass(chords, walk)]
-    all_chords = _walk_plan(chords, walk.home)[2]
-    return _concat("combined", f"{_symbols(chords)} · 综合练习", all_chords, parts)
-
-
 def _chord_tone_drafts(chord: _Chord) -> list[_Draft]:
+    """和弦音：从低音区根音向上依次弹出所有和弦音。"""
     return [
         _Draft(spell_interval(chord.root, t.degree, t.semitones), chord.root_midi + t.semitones, "quarter", chord, t.role, t.interval)
         for t in CHORDS[chord.quality].tones
@@ -223,6 +204,7 @@ def _chord_tone_drafts(chord: _Chord) -> list[_Draft]:
 
 
 def _root_fifth_octave_drafts(chord: _Chord) -> list[_Draft]:
+    """根音–五度–八度。五度按和弦类型取 5、b5 或 #5。"""
     fifth = CHORDS[chord.quality].fifth
     return [
         _Draft(chord.root, chord.root_midi, "quarter", chord, "root", "1"),
@@ -231,28 +213,43 @@ def _root_fifth_octave_drafts(chord: _Chord) -> list[_Draft]:
     ]
 
 
-def _concat(ex_type: ExerciseType, description: str, chords: list[_Chord], parts: list[Exercise]) -> Exercise:
-    """把几段练习接在一起，每一段都从新的一小节开始（不满的小节由 alphaTex 导出时补休止符）。"""
+def _exercise(ex_type: ExerciseType, name: str, chords: list[_Chord], sections: list[list[_Draft]]) -> Exercise:
+    """给音符排上 index、小节、拍位和弦位。每一段都从新的一小节开始（不满的小节由 alphaTex 导出时补休止符）。"""
     notes: list[BassNote] = []
-    start = 0.0
-    for part in parts:
-        start = -(-start // BEATS_PER_BAR) * BEATS_PER_BAR  # 进到下一小节的开头（已在开头则不动）
-        for note in part.notes:
-            beat = start + note.start_beat
-            notes.append(replace(
-                note,
+    beat = 0.0  # 排到第几拍了
+    for drafts in sections:
+        beat = -(-beat // BEATS_PER_BAR) * BEATS_PER_BAR  # 进到下一小节的开头（已在开头则不动）
+        placed: list[tuple[_Draft, float]] = []
+        bars: dict[int, list[int]] = {}  # 小节号 → 这一小节各音的 MIDI，用来按小节选弦位
+        for d in drafts:
+            placed.append((d, beat))
+            bars.setdefault(int(beat // BEATS_PER_BAR), []).append(d.midi)
+            beat += DURATION_BEATS[d.duration]
+        for (d, start), tab in zip(placed, assign_tabs_by_bar(list(bars.values()))):
+            octave = d.pitch.octave_at(d.midi)
+            notes.append(BassNote(
                 index=len(notes),
-                start_beat=beat,
-                bar=int(beat // BEATS_PER_BAR) + 1,
-                beat=beat % BEATS_PER_BAR + 1,
+                name=d.pitch.name,
+                octave=octave,
+                pitch=f"{d.pitch.name}{octave}",
+                midi=d.midi,
+                duration=d.duration,
+                beats=DURATION_BEATS[d.duration],
+                bar=int(start // BEATS_PER_BAR) + 1,
+                beat=start % BEATS_PER_BAR + 1,
+                start_beat=start,
+                chord_symbol=d.chord.symbol,
+                role=d.role,
+                interval=d.interval,
+                tab=tab,
+                label=d.label,
             ))
-        start += part.total_beats
     return Exercise(
         type=ex_type,
-        description=description,
+        description=f"{_symbols(chords)} · {name}",
         time_signature=(BEATS_PER_BAR, 4),
         chords=tuple(_chord_info(c) for c in chords),
-        total_beats=start,
+        total_beats=beat,
         notes=tuple(notes),
     )
 
@@ -293,22 +290,23 @@ def _resolve_progression(value: object, min_chords: int) -> list[_Chord]:
 
 def _resolve_walk(request: Mapping[str, Any], chords: list[_Chord], key: str | None) -> _Walk:
     """walking bass 的走法。主和弦：选了调号用调的主和弦，否则用进行的第一个和弦。"""
-    direction = request.get("direction", "up")
-    if direction not in WALK_DIRECTIONS:
-        _fail("INVALID_REQUEST", "direction", f"不支持的走向 {direction!r}。支持：{'、'.join(WALK_DIRECTIONS)}。")
-    tones = request.get("tones", "triad")
-    if tones not in WALK_TONES:
-        _fail("INVALID_REQUEST", "tones", f"不支持的和弦音选择 {tones!r}。支持：{'、'.join(WALK_TONES)}。")
-    approach = request.get("approach", "auto")
-    if approach not in APPROACH_SIDES:
-        _fail("INVALID_REQUEST", "approach", f"不支持的经过音方向 {approach!r}。支持：{'、'.join(APPROACH_SIDES)}。")
+    def choice(field: str, allowed: tuple[str, ...], default: str) -> Any:
+        value = request.get(field, default)
+        if value not in allowed:
+            _fail("INVALID_REQUEST", field, f"不支持的 {field}：{value!r}。支持：{'、'.join(allowed)}。")
+        return value
 
     if key:
         root, quality = key_chord(key)
         home = _Chord(root, quality, root.name + CHORDS[quality].suffix, lowest_root_midi(root))
     else:
         home = chords[0]
-    return _Walk(cast(WalkDirection, direction), cast(WalkTones, tones), cast(ApproachSide, approach), home)
+    return _Walk(
+        direction=choice("direction", WALK_DIRECTIONS, "up"),
+        tones=choice("tones", WALK_TONES, "triad"),
+        approach=choice("approach", APPROACH_SIDES, "auto"),
+        home=home,
+    )
 
 
 def _resolve_key(value: object) -> str | None:
@@ -319,58 +317,6 @@ def _resolve_key(value: object) -> str | None:
     if key is None:
         _fail("INVALID_KEY", "key", f"无法识别的调 {value!r}。大调写根音（如 \"Eb\"），小调加 m（如 \"Cm\"）。支持：{'、'.join(SUPPORTED_KEYS)}。")
     return key
-
-
-def _nearest_in_range(pc: int, reference: int) -> int:
-    """在贝斯音域内找到某音级离 reference 最近的 MIDI 音高；距离相同取较高者。"""
-    candidates = [m for m in range(BASS_LOWEST_MIDI, BASS_HIGHEST_MIDI + 1) if m % 12 == pc]
-    return min(candidates, key=lambda m: (abs(m - reference), -m))
-
-
-def _finish(ex_type: ExerciseType, description: str, chords: list[_Chord], drafts: list[_Draft]) -> Exercise:
-    """按顺序给音符排上 index、小节、拍位和弦位。"""
-    starts = []  # 每个音的起始拍
-    start = 0.0
-    for d in drafts:
-        starts.append(start)
-        start += DURATION_BEATS[d.duration]
-
-    bars: dict[int, list[int]] = {}  # 小节号 → 这一小节各音的 MIDI，用来按小节选弦位
-    for d, beat in zip(drafts, starts):
-        bars.setdefault(int(beat // BEATS_PER_BAR), []).append(d.midi)
-    tabs = assign_tabs_by_bar(list(bars.values()))
-
-    notes: list[BassNote] = []
-    for i, (d, tab, start) in enumerate(zip(drafts, tabs, starts)):
-        octave = d.pitch.octave_at(d.midi)
-        beats = DURATION_BEATS[d.duration]
-        notes.append(
-            BassNote(
-                index=i,
-                name=d.pitch.name,
-                octave=octave,
-                pitch=f"{d.pitch.name}{octave}",
-                midi=d.midi,
-                duration=d.duration,
-                beats=beats,
-                bar=int(start // BEATS_PER_BAR) + 1,
-                beat=start % BEATS_PER_BAR + 1,
-                start_beat=start,
-                chord_symbol=d.chord.symbol,
-                role=d.role,
-                interval=d.interval,
-                tab=tab,
-                label=d.label,
-            )
-        )
-    return Exercise(
-        type=ex_type,
-        description=description,
-        time_signature=(BEATS_PER_BAR, 4),
-        chords=tuple(_chord_info(c) for c in chords),
-        total_beats=sum(DURATION_BEATS[d.duration] for d in drafts),
-        notes=tuple(notes),
-    )
 
 
 def _chord_info(c: _Chord) -> ChordInfo:

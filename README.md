@@ -31,7 +31,6 @@ except ExerciseInputError as e:
 ```sh
 uv sync                          # 安装开发依赖（pytest）
 uv run pytest                    # 运行测试
-uv run python examples/demo.py   # 打印示例输出（文字）
 python3 web/server.py            # 本地预览网页 http://localhost:8000（需联网加载 Pyodide 和 alphaTab）
 ```
 
@@ -43,7 +42,7 @@ python3 web/server.py            # 本地预览网页 http://localhost:8000（�
 - 歌曲：页面底部列出用到同一和弦进行的歌（不分调），曲库在 `src/bassline/songs.py`，加歌只需加一行 `Song(...)`
 - 练习内容写在网址 `#` 后面，复制链接就能分享；循环、节拍器、预备拍记在浏览器里
 - 播放音色：页面上可以选 General MIDI 的 8 种贝斯（原声、指弹、拨片、无品、击勾 1/2、合成 1/2），默认指弹电贝斯
-- 本地预览：`python3 web/server.py`（不能直接双击打开 index.html，浏览器不允许 file:// 页面读取 .py 文件）
+- 不能直接双击打开 index.html，浏览器不允许 file:// 页面读取 .py 文件
 - 发布：推送到 `main` 后，`.github/workflows/pages.yml` 会跑测试、组装网站（`index.html` + `bassline/*.py`）并发布。
   第一次使用前要在仓库 Settings → Pages → Source 选择 "GitHub Actions"。
 - `src/bassline/` 里新增 .py 文件时，要把文件名加到 `web/index.html` 的 `PYTHON_FILES` 里。

@@ -42,21 +42,17 @@ class ChordInput(TypedDict):
     quality: ChordQuality
 
 
-class KeyOption(TypedDict, total=False):
-    """可选字段。key 是练习所在的调，决定五线谱调号：大调如 "C"、"Eb"，小调如 "Am"、"Cm"。不写则不加调号。"""
+class ExerciseOptions(TypedDict, total=False):
+    """可选字段。"""
 
-    key: str
-
-
-class WalkingOptions(TypedDict, total=False):
-    """walking-bass / combined 的可选走法，不写时 direction="up"、tones="triad"、approach="auto"。"""
-
+    key: str  # 练习所在的调，决定调号：大调如 "C"、"Eb"，小调如 "Am"、"Cm"。不写则不加调号
+    # 下面三个只用于 walking-bass / combined，默认 "up"、"triad"、"auto"
     direction: WalkDirection
     tones: WalkTones
     approach: ApproachSide
 
 
-class ExerciseRequest(KeyOption, WalkingOptions):
+class ExerciseRequest(ExerciseOptions):
     """练习请求。chords 是和弦进行，每个和弦一小节：
     - chord-tones / root-fifth-octave：1–16 个和弦
     - walking-bass / combined：2–16 个和弦

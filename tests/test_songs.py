@@ -74,7 +74,8 @@ def test_catalog_is_complete_and_playable():
     assert len({p.id for p in PROGRESSIONS}) == len(PROGRESSIONS)
     for p in catalog():
         assert p["songs"]
-        generate_exercise({"type": "walking-bass", "chords": p["chords"]})
+        walk = generate_exercise({"type": "walking-bass", "chords": p["chords"], "key": p["key"]})
+        assert walk.notes[-1].name == p["key"].removesuffix("m")  # 回到主和弦终止，例如 2–5–1 回到 C 而不是 Dm7
 
 
 def test_web_api_includes_songs():

@@ -41,6 +41,7 @@ class Progression:
     degrees: str  # 级数写法
     charts: tuple[str, ...]  # 和弦谱，第一个是标准形式，其余是常见变体
     songs: tuple[Song, ...]
+    key: str = "C"  # charts 用的调，载入练习时 walking 会回到它的主和弦
 
 
 PROGRESSIONS = (
@@ -85,12 +86,12 @@ PROGRESSIONS = (
         Song("Africa", "Toto", 1982, "副歌"),
         Song("Self Esteem", "The Offspring", 1994),
         Song("One of Us", "Joan Osborne", 1995),
-    )),
+    ), key="Am"),
     Progression("andalusian", "安达卢西亚终止", "i – VII – VI – V", ("Am G F E",), (
         Song("Hit the Road Jack", "Ray Charles", 1961, "整首循环，很适合练 walking"),
         Song("Stray Cat Strut", "Stray Cats", 1981),
         Song("Runaway", "Del Shannon", 1961, "主歌"),
-    )),
+    ), key="Am"),
     Progression("canon", "卡农进行", "I – V – vi – iii – IV – I – IV – V", ("C G Am Em F C F G",), (
         Song("Canon in D", "Johann Pachelbel", None, "巴洛克时期，低音声部一直重复这 8 个音"),
         Song("Graduation (Friends Forever)", "Vitamin C", 2000),
@@ -154,6 +155,7 @@ def _info(progression: Progression) -> dict:
         "id": progression.id,
         "name": progression.name,
         "degrees": progression.degrees,
+        "key": progression.key,
         "chords": [{"root": root.name, "quality": quality} for root, quality in _parse_chart(progression.charts[0])],
         "songs": [vars(song) for song in progression.songs],
     }
