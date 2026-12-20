@@ -123,25 +123,24 @@ def _walking_bass(chords: list[_Chord], walk: _Walk) -> tuple[list[_Chord], list
     - 上行：根音在最低的八度，往上弹
     - 下行：根音在高一个八度，往下弹
     最后一个和弦也照样弹一小节，然后进入主和弦（walk.home），在它的根音上结束（全音符）。
-    如果进行本来就结束在主和弦上（如 ii–V–I），就直接在这个和弦的根音上结束。
+    进行本来就结束在主和弦上（如 ii–V–I）时也一样：先走完 I 这一小节，再加一小节终止。
     例：C → A → D → G（上行）：C E G Bb | A C# E Eb | D F# A Ab | G B D Db | C
     """
-    if chords[-1].root.pitch_class == walk.home.root.pitch_class:  # 已经结束在主和弦上
-        bar_chords, final = chords[:-1], chords[-1]
-    else:
-        bar_chords, final = chords, walk.home
-    directions = [_bar_direction(walk.direction, i) for i in range(len(bar_chords))]
-    roots = [c.root_midi + (12 if d == "down" else 0) for c, d in zip(bar_chords, directions)]
+    # 已经走到主和弦时，就在这个和弦上终止（例如 Cmaj7），谱上不重复写它
+    at_home = chords[-1].root.pitch_class == walk.home.root.pitch_class
+    final = chords[-1] if at_home else walk.home
+    directions = [_bar_direction(walk.direction, i) for i in range(len(chords))]
+    roots = [c.root_midi + (12 if d == "down" else 0) for c, d in zip(chords, directions)]
     targets = [*roots[1:], final.root_midi]  # 每小节的经过音要进入的下一个根音
 
     drafts: list[_Draft] = []
-    for chord, direction, root_midi, target_midi in zip(bar_chords, directions, roots, targets):
+    for chord, direction, root_midi, target_midi in zip(chords, directions, roots, targets):
         bar = _walking_tones(chord, root_midi, direction, walk.tones)
         if len(bar) < BEATS_PER_BAR:
             bar.append(_approach(chord, beat3_midi=bar[2].midi, target_midi=target_midi, side=walk.approach))
         drafts += bar
     drafts.append(_Draft(final.root, final.root_midi, "whole", final, "root", "1", label="终止"))
-    return [*bar_chords, final], drafts
+    return chords if at_home else [*chords, final], drafts
 
 
 def _bar_direction(direction: WalkDirection, bar_index: int) -> str:

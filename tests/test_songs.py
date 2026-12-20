@@ -27,7 +27,16 @@ def found(text):
         ("C Am F G", {"doowop": "exact"}),
         ("G Em C D", {"doowop": "exact"}),  # 换调也能认出来
         ("Cmaj7 Am7 Dm7 G7", {"1625": "exact", "6251": "rotation"}),
-        ("Am F C G", {"axis-minor": "exact", "axis": "rotation"}),
+        ("Am F C G", {"axis-minor": "exact", "minor-pop": "exact", "axis": "rotation"}),  # 同样的和弦，大调和小调两种听法
+        ("Bm7b5 E7 Am", {"minor-251": "exact"}),
+        ("Dm7b5 G7 Cm7", {"minor-251": "exact"}),
+        ("C F G C", {"1451": "exact", "145": "contains"}),
+        ("F G C", {"451": "exact", "145": "rotation"}),
+        ("F C", {"41": "exact"}),
+        ("C7", {"funk": "exact"}),
+        ("C7 C7 C7 C7", {"funk": "exact"}),
+        ("C C C C", {}),  # 不是属七，不算 funk
+        ("C G Am F", {"axis": "exact", "axis-minor": "rotation", "minor-pop": "rotation"}),  # 里面有 C G，但不冒出变格终止
         ("Dm7 G7 Cmaj7", {"251": "exact"}),
         ("C F G F", {"145": "exact"}),
         ("C A D G C", {"ragtime": "contains"}),
@@ -49,7 +58,7 @@ def test_every_progression_matches_itself_in_every_key():
             for c in p["chords"]:
                 midi = generate_exercise({"type": "chord-tones", "chords": [c]}).notes[0].midi
                 moved.append({"root": SUPPORTED_ROOTS_BY_PC[(midi + shift) % 12], "quality": c["quality"]})
-            assert find_songs(moved)["matches"][0]["id"] == p["id"]
+            assert p["id"] in [m["id"] for m in find_songs(moved)["matches"] if m["match"] == "exact"]
 
 
 SUPPORTED_ROOTS_BY_PC = dict(enumerate(["C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"]))
@@ -57,8 +66,9 @@ SUPPORTED_ROOTS_BY_PC = dict(enumerate(["C", "Db", "D", "Eb", "E", "F", "F#", "G
 
 def test_next_chords_are_in_the_users_key():
     suggestions = {n["name"]: n["chords"] for n in find_songs(chords("G Em"))["next"]}
-    assert suggestions["50 年代进行（doo-wop）"] == chords("C D")
+    assert suggestions["50 年代 Doo-wop"] == chords("C D")
     assert find_songs(chords("C Am F G"))["next"] == []  # 已经匹配就不再提示
+    assert find_songs(chords("C G"))["next"]  # 只是碰巧像变格终止，还是要提示怎么接下去
     # 补上的和弦一定能用，并且补完就匹配
     for root in SUPPORTED_ROOTS:
         start = [{"root": root, "quality": "minor"}, {"root": root, "quality": "minor"}]
@@ -74,6 +84,7 @@ def test_catalog_is_complete_and_playable():
     assert len({p.id for p in PROGRESSIONS}) == len(PROGRESSIONS)
     for p in catalog():
         assert p["songs"]
+        assert p["style"]
         walk = generate_exercise({"type": "walking-bass", "chords": p["chords"], "key": p["key"]})
         assert walk.notes[-1].name == p["key"].removesuffix("m")  # 回到主和弦终止，例如 2–5–1 回到 C 而不是 Dm7
 

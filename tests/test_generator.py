@@ -12,6 +12,7 @@ from bassline import (
     ExerciseInputError,
     generate_exercise,
 )
+from bassline.songs import catalog
 
 
 def req(type_, *chords, **extra):
@@ -145,13 +146,28 @@ def test_walking_bass_with_sevenths():
     chords = ["D", "minor7", "G", "dominant7", "C", "major7"]
     # 根音、五度、七度 + 经过音
     assert pitches(generate("walking-bass", *chords, key="C", tones="seventh")) == [
-        "D2", "A2", "C3", "Ab1", "G1", "D2", "F2", "Db2", "C2",
+        "D2", "A2", "C3", "Ab1", "G1", "D2", "F2", "Db2", "C2", "G2", "B2", "Db2", "C2",
     ]  # fmt: skip
     # 四个和弦音，没有经过音
     up = generate("walking-bass", *chords, key="C", tones="arpeggio")
-    assert pitches(up) == ["D2", "F2", "A2", "C3", "G1", "B1", "D2", "F2", "C2"]
+    assert pitches(up) == ["D2", "F2", "A2", "C3", "G1", "B1", "D2", "F2", "C2", "E2", "G2", "B2", "C2"]
     down = generate("walking-bass", *chords, key="C", tones="arpeggio", direction="down")
-    assert pitches(down) == ["D3", "C3", "A2", "F2", "G2", "F2", "D2", "B1", "C2"]
+    assert pitches(down) == ["D3", "C3", "A2", "F2", "G2", "F2", "D2", "B1", "C3", "B2", "G2", "E2", "C2"]
+
+
+@pytest.mark.parametrize("direction", ["up", "down", "alternate"])
+@pytest.mark.parametrize("tones", ["arpeggio", "seventh"])
+def test_every_chord_gets_a_full_bar_before_the_ending(direction, tones):
+    # 2–5–1 的 1 也要完整走一小节，再另加一小节终止；不能只剩一个长音
+    for p in catalog():
+        ex = generate_exercise({"type": "walking-bass", "chords": p["chords"], "key": p["key"], "direction": direction, "tones": tones})
+        bars = {}
+        for n in ex.notes:
+            bars.setdefault(n.bar, []).append(n)
+        *walking, ending = bars.values()
+        assert len(walking) == len(p["chords"]), p["name"]
+        assert all(len(bar) == 4 for bar in walking), p["name"]
+        assert [n.label for n in ending] == ["终止"]
 
 
 @pytest.mark.parametrize("direction", ["up", "down", "alternate"])
@@ -188,9 +204,9 @@ def test_cadence_goes_to_key_tonic():
     ex = generate("walking-bass", "C", "major", "G", "major", key="Am")
     assert pitches(ex)[-2:] == ["Bb1", "A1"]
     assert ex.chords[-1].symbol == "Am"
-    # ii–V–I 本来就结束在主和弦上：直接在 Cmaj7 的根音上结束，不再多加一小节
+    # ii–V–I 本来就结束在主和弦上：Cmaj7 走完一小节，再在它的根音上终止；谱上不重复写和弦名
     ex = generate("walking-bass", "D", "minor7", "G", "dominant7", "C", "major7", key="C")
-    assert pitches(ex) == ["D2", "F2", "A2", "C3", "G1", "B1", "D2", "F2", "C2"]
+    assert pitches(ex) == ["D2", "F2", "A2", "C3", "G1", "B1", "D2", "F2", "C2", "E2", "G2", "B2", "C2"]
     assert [c.symbol for c in ex.chords] == ["Dm7", "G7", "Cmaj7"]
     # 开头是 Cmaj7 就回到 Cmaj7，不会写成 C
     ex = generate("walking-bass", "C", "major7", "A", "minor7", "D", "minor7", "G", "dominant7", key="C")

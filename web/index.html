@@ -52,22 +52,34 @@
   .to-top:hover { background: var(--lime); color: var(--bg); }
 
   /* ---------- Hero ---------- */
-  .hero { margin: 20px 0; background: var(--lilac); border-radius: 32px; padding: 20px 40px; display: grid; grid-template-columns: 1.2fr 1fr; gap: 24px; align-items: center; overflow: hidden; }
-  .hero h1 { font-size: clamp(28px, 3.4vw, 42px); line-height: 1.1; font-weight: 700; }
-  .hero p { color: var(--text-soft); font-size: 16px; max-width: 460px; margin: 10px 0 0; }
-  .hero svg { width: 100%; height: auto; max-height: 150px; }
+  .hero { margin: 20px 0; background: var(--lilac); border-radius: 28px; padding: 12px 36px; display: grid; grid-template-columns: 1.2fr 1fr; gap: 24px; align-items: center; overflow: hidden; }
+  .hero h1 { font-size: clamp(26px, 2.8vw, 34px); line-height: 1.1; font-weight: 700; }
+  .hero p { color: var(--text-soft); font-size: 15px; max-width: 460px; margin: 6px 0 0; }
+  .hero svg { width: 100%; height: auto; max-height: 110px; }
 
-  /* ---------- 主体：左边选项，右边乐谱 ---------- */
-  .layout { display: grid; grid-template-columns: 380px minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 20px; align-items: start; margin-bottom: 20px; }
-  .layout > * { min-width: 0; }
-  .options-main, .options-more { grid-column: 1; }
-  .score-card { grid-column: 2; grid-row: 1 / span 2; }
   .card { background: var(--white); border-radius: var(--radius); padding: 28px; }
-  .step:not([hidden]) ~ .step { margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--line); }
-  .step h3 { font-size: 18px; margin-bottom: 12px; }
+
+  .section-title { font-size: 24px; margin: 32px 0 12px; }
+
+  /* ---------- 步骤 ---------- */
+  [hidden] { display: none !important; }
+  .picker { padding: 20px 28px; }
+  .steps { display: flex; gap: 8px; margin-bottom: 20px; }
+  .step-tab { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: none; border-radius: 16px; background: var(--cream); color: var(--text); font-family: var(--body); text-align: left; cursor: pointer; transition: background 0.15s; }
+  .step-tab:hover { background: var(--cream-soft); }
+  .step-tab.on { background: var(--lilac); }
+  .step-tab:focus-visible { outline: 3px solid var(--lime); outline-offset: 2px; }
+  .num { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--white); font: 700 13px var(--display); }
+  .step-tab.on .num { background: var(--bg); color: var(--lime); }
+  .step-text { min-width: 0; }
+  .step-text b { display: block; font-size: 14px; white-space: nowrap; }
+  .step-text small { display: block; font-size: 12px; color: var(--text-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .step-nav { display: flex; justify-content: space-between; gap: 8px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .step-nav .pill { min-width: 110px; }
 
   /* 药丸按钮：练习方式 */
   .segmented { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  #types { grid-template-columns: repeat(4, 1fr); }
   .pill { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font: 600 14px var(--body); padding: 10px 16px; border-radius: 100px; border: 1.5px solid var(--bg); background: transparent; color: var(--bg); cursor: pointer; transition: background 0.15s, color 0.15s; }
   .pill:hover { background: var(--cream); }
   .pill.on, .pill.primary { background: var(--bg); color: var(--lime); }
@@ -90,39 +102,46 @@
   .slot .x { width: 22px; height: 22px; border: none; border-radius: 50%; background: rgba(197, 245, 74, 0.18); color: var(--lime); font-size: 14px; line-height: 1; cursor: pointer; }
   .slot .x:hover { background: var(--lime); color: var(--bg); }
   .link { border: none; background: none; color: var(--green-mid); font: 600 13px var(--body); cursor: pointer; padding: 6px; white-space: nowrap; }
-  .add-btn { width: 100%; margin: 14px 0; }
+  .add-btn { margin: 14px 0; min-width: 200px; }
   .pill:disabled { opacity: 0.4; cursor: not-allowed; }
   .presets { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: var(--text-soft); }
   .presets span { margin-right: 4px; }
   .presets .chip { background: var(--lilac); font-size: 13px; }
 
   /* walking bass 走法 */
-  .option-label { font-size: 13px; font-weight: 600; margin: 14px 0 8px; }
+  .walk-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px 24px; }
+  .option-label { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
   .segmented.three { grid-template-columns: repeat(3, 1fr); }
   .pill.small { font-size: 13px; padding: 7px 10px; }
 
-  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .field-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
   .field label { display: block; font-size: 13px; color: var(--text-soft); margin-bottom: 6px; }
   select, .stepper { height: 42px; }
   select { width: 100%; font: 500 14px var(--body); padding: 0 12px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--white); color: var(--text); }
   .stepper { display: flex; align-items: center; justify-content: space-between; border: 1.5px solid var(--line); border-radius: 12px; padding: 2px; }
   .stepper button { width: 34px; height: 100%; border: none; border-radius: 10px; background: var(--cream); font-size: 18px; cursor: pointer; color: var(--text); }
   .stepper output { font: 600 15px var(--mono); }
-  .instrument-field { margin-top: 12px; }
 
-  /* ---------- 右侧 ---------- */
-  /* 滚动选项时乐谱固定不动；乐谱比屏幕高时不固定（.fits 由脚本加），否则看不到下半部分 */
-  .score-card.fits { position: sticky; top: calc(var(--nav) + 20px); }
+  /* ---------- 乐谱 ---------- */
   .score-head { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; margin-bottom: 8px; }
-  .score-head h2 { font-size: 22px; }
-  #share { flex: none; }
-  .stats { font-size: 13px; color: var(--text-soft); margin-top: 4px; }
+  .score-card { padding: 0; }
+  .score-top { background: var(--bg); color: var(--cream); border-radius: var(--radius) var(--radius) 0 0; padding: 22px 28px; }
+  .score-body { padding: 12px 28px 20px; }
+  .score-head h3 { font-size: 22px; }
+  #share { flex: none; border-color: rgba(243, 239, 229, 0.4); color: var(--cream); }
+  #share:hover { background: rgba(243, 239, 229, 0.12); }
+  .stats { font-size: 13px; color: rgba(243, 239, 229, 0.7); margin-top: 4px; }
   .tags { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
-  .tag { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 100px; background: var(--cream-soft); }
+  .tag { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 100px; background: var(--cream-soft); color: var(--text); }
   .tag.lime { background: var(--lime); }
   .tag.lilac { background: var(--lilac); }
   .player { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
   .player .pill { white-space: nowrap; }
+  .player .pill { border-color: rgba(243, 239, 229, 0.4); color: var(--cream); }
+  .player .pill.primary { background: var(--lime); border-color: var(--lime); color: var(--bg); }
+  .player .chip { background: rgba(243, 239, 229, 0.12); color: rgba(243, 239, 229, 0.75); }
+  .player .chip.on { background: rgba(197, 245, 74, 0.2); color: var(--lime); }
+  .player .pill:not(.primary):hover { background: rgba(243, 239, 229, 0.12); }
   .toggles { display: flex; gap: 6px; margin-left: 4px; }
   .icon { width: 1em; height: 1em; flex: none; }
   #error { display: none; background: #ffe9e4; color: #9b2c16; padding: 12px 16px; border-radius: 14px; margin-bottom: 12px; font-size: 14px; }
@@ -136,8 +155,7 @@
 
   /* ---------- 用到这个进行的歌 ---------- */
   .songs-section { margin-bottom: 48px; }
-  .songs-section h2 { font-size: clamp(28px, 3.5vw, 40px); margin-bottom: 8px; }
-  .songs-intro { color: var(--text-soft); margin: 0 0 20px; max-width: 640px; }
+  .songs-intro { color: var(--text-soft); margin: -6px 0 14px; max-width: 640px; }
   .song-group { background: var(--white); border-radius: var(--radius); padding: 24px 28px; margin-bottom: 14px; }
   .song-group-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 8px; }
   .song-group-head h3 { font-size: 20px; }
@@ -152,8 +170,13 @@
   .next-box .chips { margin-top: 0; }
   .catalog { margin-top: 24px; }
   .catalog h3 { font-size: 18px; margin-bottom: 12px; }
-  .catalog .chip { background: var(--white); }
-  .catalog .chip:hover { background: var(--lime); }
+  .catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
+  .catalog-item { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; padding: 14px 18px; border: none; border-radius: 16px; background: var(--white); color: var(--text); font-family: var(--body); text-align: left; cursor: pointer; transition: background 0.15s; }
+  .catalog-item:hover { background: var(--lilac); }
+  .catalog-item:focus-visible { outline: 3px solid var(--lime); outline-offset: 2px; }
+  .catalog-item b { font: 600 15px var(--display); }
+  .catalog-item .style { font-size: 12px; color: var(--text-soft); text-align: right; }
+  .catalog-item .example { font-size: 13px; text-align: right; }
 
   .toast { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 3000; padding: 8px 14px; border-radius: 10px; background: rgba(255, 255, 255, 0.95); box-shadow: 0 2px 16px rgba(8, 32, 25, 0.14); color: #7b8580; font-size: 13px; opacity: 0; transition: opacity 0.2s; pointer-events: none; }
   .toast.show { opacity: 1; }
@@ -161,29 +184,30 @@
   footer { background: var(--bg-deep); color: rgba(243, 239, 229, 0.6); font-size: 13px; padding: 24px 0; }
 
   /* ---------- 窄屏 ---------- */
-  @media (max-width: 760px) {
-    .layout { display: flex; flex-direction: column; align-items: stretch; }
-    .score-card.fits { position: static; }
-  }
   @media (max-width: 900px), (max-height: 500px) {
-    .layout { grid-template-columns: 320px minmax(0, 1fr); }
-    .options-main .pill { padding: 10px 8px; white-space: nowrap; }
     .hero { grid-template-columns: 1fr; padding: 20px 24px; margin: 16px 0; }
     .hero svg { display: none; }
     /* 播放栏固定在屏幕底部，不用滑到乐谱才能播放 */
     .player { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2000; margin: 0; justify-content: center; background: var(--bg); box-shadow: 0 -4px 20px rgba(8, 32, 25, 0.25); padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); }
-    .player .pill { border-color: rgba(243, 239, 229, 0.4); color: var(--cream); }
-    .player .pill.primary { background: var(--lime); border-color: var(--lime); color: var(--bg); }
-    .player .chip { background: rgba(243, 239, 229, 0.12); color: rgba(243, 239, 229, 0.75); }
-    .player .chip.on { background: rgba(197, 245, 74, 0.2); color: var(--lime); }
-    .player .pill:not(.primary):hover { background: rgba(243, 239, 229, 0.12); }
     html { scroll-padding-bottom: 80px; }
     body { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
   }
   @media (max-height: 500px) { :root { --nav: 46px; } }
   @media (max-width: 480px) {
     .wrap { padding: 0 16px; }
+    .section-title { font-size: 18px; margin: 22px 0 10px; }
     .card { padding: 18px 16px; }
+    .picker { padding: 12px; }
+    .steps { gap: 5px; margin-bottom: 14px; }
+    .step-tab { flex-direction: column; gap: 4px; padding: 8px 4px; border-radius: 12px; text-align: center; }
+    .step-tab .num { width: 20px; height: 20px; font-size: 11px; }
+    .step-text { width: 100%; }
+    .step-text b { font-size: 12px; }
+    .step-text small { font-size: 10.5px; }
+    .step-nav { margin-top: 14px; padding-top: 12px; }
+    .step-nav .pill { flex: 1; }
+    #types, .field-row { grid-template-columns: 1fr 1fr; }
+    .add-btn { width: 100%; }
     /* 字号整体小一号 */
     body { font-size: 14px; }
     :root { --nav: 52px; }
@@ -195,22 +219,29 @@
     .pill { font-size: 13px; padding: 9px 12px; }
     .pill.small, .option-label, select { font-size: 12.5px; }
     .chip { font-size: 13px; min-width: 40px; padding: 8px 11px; }
-    .presets, .presets .chip, .catalog .chip { font-size: 12px; }
+    .presets, .presets .chip { font-size: 12px; }
+    /* 一行两个，只留名称和级数 */
+    .catalog-grid { grid-template-columns: 1fr 1fr; gap: 6px; }
+    .catalog-item { grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 9px 12px; border-radius: 12px; }
+    .catalog-item b { font-size: 13px; }
+    .catalog-item .degrees { font-size: 10.5px; white-space: nowrap; }
+    .catalog-item .style, .catalog-item .example { display: none; }
     .slot { font-size: 13px; padding-left: 12px; }
     select, .stepper { height: 38px; }
     .stepper output { font-size: 12.5px; }
-    .score-head h2 { font-size: 17px; }
+    .score-head h3 { font-size: 17px; }
     .stats, .field label, .song-meta, .song-list a { font-size: 12px; }
     .tag { font-size: 11px; padding: 3px 8px; }
-    .songs-section h2 { font-size: 21px; }
     .songs-intro { font-size: 13px; margin-bottom: 14px; }
     .song-group, .next-box { padding: 16px; }
     .song-group-head h3, .catalog h3 { font-size: 16px; }
     .song-title { font-size: 15px; }
     .degrees { font-size: 12px; }
     footer { font-size: 12px; }
-    .score-card { padding: 20px 12px 12px; }
-    .score-head { padding: 0 6px; }
+    .score-card { padding: 0; }
+    .score-top { padding: 16px; }
+    .score-head { margin-bottom: 0; }
+    .score-body { padding: 8px 12px 12px; }
     .player { flex-wrap: nowrap; gap: 6px; }
     .player .pill { padding: 9px 12px; font-size: 13px; }
     .player .chip { min-width: 0; padding: 8px 9px; font-size: 12px; white-space: nowrap; }
@@ -273,42 +304,94 @@
     </svg>
   </section>
 
-  <div class="layout">
-    <!-- 两张选项卡在左，乐谱在右；手机上按这里的顺序从上到下 -->
-    <div class="card options-main">
-      <div class="step">
-        <div class="eyebrow">01 · 练习方式</div>
-        <div class="segmented" id="types">
-          <button class="pill" data-type="chord-tones">和弦音</button>
-          <button class="pill" data-type="root-fifth-octave">根音–五度–八度</button>
-          <button class="pill" data-type="walking-bass">Walking bass</button>
-          <button class="pill" data-type="combined">全部结合</button>
-        </div>
-      </div>
-
-      <div class="step">
-        <div class="eyebrow">02 · 和弦进行</div>
-        <div class="progression-box">
-          <div class="progression" id="progression"></div>
-          <button class="link" id="clearChords">清空</button>
-        </div>
-        <div class="option-label">下一个和弦</div>
-        <div class="chips" id="roots"></div>
-        <div class="chips" id="qualities"></div>
-        <button class="pill primary add-btn" id="addChord">+ 加入</button>
-        <div class="presets" id="presets">
-          <span>常用进行</span>
-        </div>
-      </div>
-
+  <!-- 步骤：上面一条可以随时点回去改，下面是当前这一步的选项 -->
+  <h2 class="section-title">设置练习</h2>
+  <div class="card picker" id="picker">
+    <div class="steps" id="steps">
+      <button class="step-tab" data-step="type"><span class="num">1</span><span class="step-text"><b>练习方式</b><small></small></span></button>
+      <button class="step-tab" data-step="chords"><span class="num">2</span><span class="step-text"><b>和弦</b><small></small></span></button>
+      <button class="step-tab" data-step="walk"><span class="num">3</span><span class="step-text"><b>走法</b><small></small></span></button>
+      <button class="step-tab" data-step="sound"><span class="num">4</span><span class="step-text"><b>速度和音色</b><small></small></span></button>
     </div>
+    <div class="panel" data-step="type">
+      <div class="segmented" id="types">
+        <button class="pill" data-type="chord-tones">和弦音</button>
+        <button class="pill" data-type="root-fifth-octave">根音–五度–八度</button>
+        <button class="pill" data-type="walking-bass">Walking bass</button>
+        <button class="pill" data-type="combined">全部结合</button>
+      </div>
+    </div>
+    <div class="panel" data-step="chords" hidden>
+      <div class="progression-box">
+        <div class="progression" id="progression"></div>
+        <button class="link" id="clearChords">清空</button>
+      </div>
+      <div class="option-label">下一个和弦</div>
+      <div class="chips" id="roots"></div>
+      <div class="chips" id="qualities"></div>
+      <button class="pill primary add-btn" id="addChord">+ 加入</button>
+      <div class="presets" id="presets">
+        <span>常用进行</span>
+      </div>
+    </div>
+    <div class="panel walk-options" data-step="walk" hidden>
+      <div>
+        <div class="option-label">走向</div>
+        <div class="segmented three" id="directions">
+          <button class="pill small" data-value="up"><svg class="icon" aria-hidden="true"><use href="#i-up"/></svg>上行</button>
+          <button class="pill small" data-value="down"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg>下行</button>
+          <button class="pill small" data-value="alternate"><svg class="icon" aria-hidden="true"><use href="#i-alternate"/></svg>交替</button>
+        </div>
+      </div>
+      <div id="tonesBox">
+        <div class="option-label">七和弦</div>
+        <div class="segmented" id="tones">
+          <button class="pill small" data-value="arpeggio">1 3 5 7</button>
+          <button class="pill small" data-value="seventh">1 5 7 + 经过音</button>
+        </div>
+      </div>
+      <div id="approachBox">
+        <div class="option-label">经过音</div>
+        <div class="segmented three" id="approaches">
+          <button class="pill small" data-value="auto">自动</button>
+          <button class="pill small" data-value="above">上方半音</button>
+          <button class="pill small" data-value="below">下方半音</button>
+        </div>
+      </div>
+    </div>
+    <div class="panel" data-step="sound" hidden>
+      <div class="field-row">
+        <div class="field">
+          <label for="key">调号</label>
+          <select id="key"><option value="">不加调号</option></select>
+        </div>
+        <div class="field">
+          <label>速度 (BPM)</label>
+          <div class="stepper">
+            <button id="slower" aria-label="减慢">−</button>
+            <output id="tempo">80</output>
+            <button id="faster" aria-label="加快">+</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="instrument">音色</label>
+          <select id="instrument"></select>
+        </div>
+      </div>
+    </div>
+    <div class="step-nav">
+      <button class="pill" id="prevStep">上一步</button>
+      <button class="pill primary" id="nextStep">下一步</button>
+    </div>
+  </div>
 
-    <!-- 乐谱 -->
-    <div class="card score-card" id="scoreCard">
-      <div id="error"></div>
+  <!-- 乐谱：上面深色部分是标题和播放，下面是谱 -->
+  <h2 class="section-title">乐谱</h2>
+  <div class="card score-card" id="scoreCard">
+    <div class="score-top">
       <div class="score-head">
         <div>
-          <h2 id="title">正在加载…</h2>
+          <h3 id="title">正在加载…</h3>
           <div class="stats" id="stats"></div>
           <div class="tags" id="tags"></div>
         </div>
@@ -323,69 +406,20 @@
           <button class="chip" data-option="countIn">预备拍</button>
         </div>
       </div>
+    </div>
+    <div class="score-body">
+      <div id="error"></div>
       <div id="score"></div>
     </div>
-
-    <!-- 走法、调号、速度、音色 -->
-    <div class="card options-more">
-      <div class="step" id="walkStep">
-        <div class="eyebrow">03 · Walking bass 走法</div>
-        <div class="option-label">走向</div>
-        <div class="segmented three" id="directions">
-          <button class="pill small" data-value="up"><svg class="icon" aria-hidden="true"><use href="#i-up"/></svg>上行</button>
-          <button class="pill small" data-value="down"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg>下行</button>
-          <button class="pill small" data-value="alternate"><svg class="icon" aria-hidden="true"><use href="#i-alternate"/></svg>交替</button>
-        </div>
-        <div id="tonesBox">
-          <div class="option-label">七和弦</div>
-          <div class="segmented" id="tones">
-            <button class="pill small" data-value="arpeggio">1 3 5 7</button>
-            <button class="pill small" data-value="seventh">1 5 7 + 经过音</button>
-          </div>
-        </div>
-        <div id="approachBox">
-          <div class="option-label">经过音</div>
-          <div class="segmented three" id="approaches">
-            <button class="pill small" data-value="auto">自动</button>
-            <button class="pill small" data-value="above">上方半音</button>
-            <button class="pill small" data-value="below">下方半音</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="step">
-        <div class="eyebrow" id="keyStepTitle">04 · 调号、速度和音色</div>
-        <div class="field-row">
-          <div class="field">
-            <label for="key">调号</label>
-            <select id="key"><option value="">不加调号</option></select>
-          </div>
-          <div class="field">
-            <label>速度 (BPM)</label>
-            <div class="stepper">
-              <button id="slower" aria-label="减慢">−</button>
-              <output id="tempo">80</output>
-              <button id="faster" aria-label="加快">+</button>
-            </div>
-          </div>
-        </div>
-        <div class="field instrument-field">
-          <label for="instrument">音色</label>
-          <select id="instrument"></select>
-        </div>
-      </div>
-    </div>
-
   </div>
 
   <section class="songs-section">
-    <div class="eyebrow">歌曲</div>
-    <h2>哪些歌用了<em>这个进行</em>。</h2>
+    <h2 class="section-title">哪些歌用了这个进行</h2>
     <p class="songs-intro">和弦进行相同，原曲的贝斯线可能不一样。</p>
     <div id="songs"></div>
     <div class="catalog">
       <h3>换一个进行来练</h3>
-      <div class="chips" id="catalog"></div>
+      <div class="catalog-grid" id="catalog"></div>
     </div>
   </section>
 </div>
@@ -420,7 +454,7 @@ const $ = (id) => document.getElementById(id);
 const chord = (root, quality) => ({ root, quality });
 const symbol = (c) => c.root + QUALITY_SUFFIX[c.quality];
 
-const COMMON_PROGRESSIONS = ["251", "1625", "blues"];  // 左边直接显示的常用进行，其余在页面底部
+const COMMON_PROGRESSIONS = ["251", "1625", "blues"];  // 和弦那一步直接显示的常用进行，其余在页面底部
 
 // 页面上所有输入都放在这里。chords 是和弦进行；draft 是正在选、还没加入的和弦
 const state = {
@@ -454,23 +488,17 @@ api.playerStateChanged.on((e) => {
   $("score").classList.toggle("playing", playing);
   if (playing) $("score").scrollIntoView({ behavior: "smooth", block: "nearest" });
   // 只在播放、并且一屏放不下乐谱时才跟着光标滚动，否则页面会自己跳
-  api.settings.player.scrollMode = playing && !$("scoreCard").classList.contains("fits") ? alphaTab.ScrollMode.Continuous : alphaTab.ScrollMode.Off;
+  const navHeight = document.querySelector("nav").offsetHeight;
+  const bar = document.querySelector(".player");
+  const barHeight = getComputedStyle(bar).position === "fixed" ? bar.offsetHeight : 0;  // 小屏幕上播放栏固定在底部
+  const fits = $("score").offsetHeight + navHeight + barHeight + 24 <= innerHeight;
+  api.settings.player.scrollOffsetY = -navHeight - 20;  // 别让乐谱钻到标题栏下面
+  api.settings.player.scrollMode = playing && !fits ? alphaTab.ScrollMode.Continuous : alphaTab.ScrollMode.Off;
   api.updateSettings();
   $("play").innerHTML = `<svg class="icon" aria-hidden="true"><use href="#${playing ? "i-pause" : "i-play"}"/></svg>${playing ? "暂停" : "播放"}`;
 });
 $("play").onclick = () => api.playPause();
 $("stop").onclick = () => api.stop();
-
-// 乐谱卡片整个放得进屏幕时才固定
-function updateFits() {
-  const bar = document.querySelector(".player");
-  const barHeight = getComputedStyle(bar).position === "fixed" ? bar.offsetHeight : 0;  // 小屏幕上播放栏固定在底部
-  const navHeight = document.querySelector("nav").offsetHeight;
-  $("scoreCard").classList.toggle("fits", $("scoreCard").offsetHeight + navHeight + barHeight + 40 <= innerHeight);
-  api.settings.player.scrollOffsetY = -navHeight - 20;  // 播放时自动滚动，别让乐谱钻到标题栏下面
-}
-new ResizeObserver(updateFits).observe($("scoreCard"));
-window.addEventListener("resize", updateFits);
 
 window.addEventListener("scroll", () => $("toTop").classList.toggle("show", scrollY > 200), { passive: true });
 $("toTop").onclick = () => scrollTo({ top: 0, behavior: "smooth" });
@@ -558,13 +586,56 @@ function render() {
   $("instrument").value = state.instrument;
   renderProgression();
   renderWalkOptions();
+  renderSteps();
 }
 
-// walking bass 走法：只在 walking bass / 全部结合 时显示
+// ---------- 步骤 ----------
+let currentStep = "type";
+const minChords = () => (WALKING_TYPES.includes(state.type) ? 2 : 1);
+// 不是 walking bass 时没有"走法"这一步
+const visibleSteps = () => ["type", "chords", "walk", "sound"].filter((id) => id !== "walk" || WALKING_TYPES.includes(state.type));
+
+function renderSteps() {
+  const steps = visibleSteps();
+  if (!steps.includes(currentStep)) currentStep = "chords";
+  const selectedText = (box) => document.querySelector(`#${box} .on`).textContent;
+  const summary = {  // 每一步下面显示当前选了什么
+    type: selectedText("types"), walk: selectedText("directions"), sound: `${state.tempo} BPM`,
+    chords: state.chords.map(symbol).join(" ") || "还没选",
+  };
+  for (const tab of $("steps").children) {
+    const { step } = tab.dataset;
+    tab.hidden = !steps.includes(step);
+    tab.classList.toggle("on", step === currentStep);
+    tab.setAttribute("aria-current", step === currentStep ? "step" : "false");
+    tab.querySelector(".num").textContent = steps.indexOf(step) + 1;
+    tab.querySelector("small").textContent = summary[step];
+  }
+  for (const panel of document.querySelectorAll(".panel")) panel.hidden = panel.dataset.step !== currentStep;
+  $("prevStep").style.visibility = currentStep === steps[0] ? "hidden" : "visible";
+  $("nextStep").textContent = currentStep === steps.at(-1) ? "开始练习" : "下一步";
+  $("nextStep").disabled = currentStep !== "type" && state.chords.length < minChords();
+}
+
+function goToStep(step) {
+  currentStep = step;
+  renderSteps();
+  // 各步高低不同，换了以后步骤条可能跑到屏幕外面
+  if ($("picker").getBoundingClientRect().top < document.querySelector("nav").offsetHeight) {
+    $("picker").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+
+function moveStep(offset) {
+  const steps = visibleSteps();
+  const next = steps[steps.indexOf(currentStep) + offset];
+  if (next) goToStep(next);
+  else if ($("play").disabled) showToast("音色还在加载，请稍等");
+  else api.play();
+}
+
+// walking bass 走法
 function renderWalkOptions() {
-  const walking = WALKING_TYPES.includes(state.type);
-  $("walkStep").hidden = !walking;
-  $("keyStepTitle").textContent = (walking ? "04" : "03") + " · 调号、速度和音色";
   for (const [box, field] of WALK_CONTROLS) markSelected($(box), state[field]);
   // 选了也没区别的选项不显示
   const isSeventh = (c) => c.quality.endsWith("7");
@@ -653,7 +724,7 @@ function generate() {
     showEmpty("先加入一个和弦");
     return;
   }
-  if (WALKING_TYPES.includes(state.type) && state.chords.length < 2) {
+  if (state.chords.length < minChords()) {
     showEmpty("再加入一个和弦，就可以走起来了");
     return;
   }
@@ -707,7 +778,7 @@ function showSongs({ matches, next }) {
         </li>`).join("")}
       </ul>
     </div>`).join("");
-  if (matches.length) return;
+  if (matches.length && !next.length) return;
 
   const box = document.createElement("div");
   box.className = "next-box";
@@ -771,13 +842,21 @@ async function init() {
   for (const k of options.keys) $("key").add(new Option(k.label, k.value));
   for (const i of options.instruments) $("instrument").add(new Option(i.label, i.value));
 
+  for (const tab of $("steps").children) tab.onclick = () => goToStep(tab.dataset.step);
+  $("prevStep").onclick = () => moveStep(-1);
+  $("nextStep").onclick = () => moveStep(1);
   for (const btn of $("types").children) btn.onclick = () => { state.type = btn.dataset.type; update(); };
   $("addChord").onclick = () => { state.chords.push({ ...state.draft }); update(); };
   $("clearChords").onclick = () => { state.chords = []; update(); };
   for (const p of options.progressions) {
     const load = () => { state.chords = p.chords.map((c) => ({ ...c })); state.key = p.key; update(); };
-    addChip($("catalog"), p.name, () => { load(); $("types").scrollIntoView({ behavior: "smooth", block: "center" }); });
-    if (COMMON_PROGRESSIONS.includes(p.id)) addChip($("presets"), p.name, load);
+    const example = p.chords.map(symbol).filter((c, i, all) => c !== all[i - 1]).join("–");  // 连续重复的只写一次
+    const item = document.createElement("button");
+    item.className = "catalog-item";
+    item.innerHTML = `<b>${p.name}</b><span class="style">${p.style}</span><span class="degrees">${p.degrees}</span><span class="example">${example}</span>`;
+    item.onclick = () => { load(); goToStep("chords"); };
+    $("catalog").append(item);
+    if (COMMON_PROGRESSIONS.includes(p.id)) addChip($("presets"), p.id === "blues" ? p.name : p.degrees, load);
   }
   $("key").onchange = () => { state.key = $("key").value; update(); };
   $("instrument").onchange = () => { state.instrument = $("instrument").value; update(); };
